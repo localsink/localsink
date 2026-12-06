@@ -5,9 +5,10 @@ import { logsQuerySchema } from '@localsink/contract';
 
 import { InvalidQueryError } from '../database.ts';
 import type { Database } from '../database.ts';
+import { readVersion } from '../version.ts';
 
 export function createMcpServer(database: Database): McpServer {
-  const server = new McpServer({ name: 'localsink', version: '0.0.0' });
+  const server = new McpServer({ name: 'localsink', version: readVersion() });
 
   server.registerTool(
     'describe_logs',

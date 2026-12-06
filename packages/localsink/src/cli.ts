@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { format, parseArgs } from 'node:util';
 
@@ -19,6 +19,7 @@ import { openLicenseManager } from './license/manager.ts';
 import type { LicenseManager } from './license/manager.ts';
 import { startServer } from './server.ts';
 import type { ServerHandle } from './server.ts';
+import { readVersion } from './version.ts';
 
 const USAGE = `localsink — local-first log sink with a searchable UI, API and MCP server.
 
@@ -66,20 +67,6 @@ function describeEdition(status: LicenseStatus): string {
   }
   if (status.reason === 'unverified') return 'License: checking…';
   return 'Community Edition';
-}
-
-const manifestSchema = z.object({ version: z.string() });
-
-/** `src/` and `dist/` both sit one level below the package manifest. */
-function readVersion(): string {
-  try {
-    const manifest: unknown = JSON.parse(
-      readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'),
-    );
-    return manifestSchema.parse(manifest).version;
-  } catch {
-    return 'unknown';
-  }
 }
 
 // parseArgs throws on unknown flags and stray positionals; report those like

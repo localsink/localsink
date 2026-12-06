@@ -1,6 +1,6 @@
 {
   "name": "localsink",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Local-first log sink with full-text search, a live tail and an MCP server for coding agents.",
   "keywords": [
     "developer-tools",

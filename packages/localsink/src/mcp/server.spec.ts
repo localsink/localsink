@@ -30,6 +30,17 @@ async function connectedClient() {
   return { client, db };
 }
 
+it('reports the package version as the server version', async () => {
+  const { client } = await connectedClient();
+  const manifest = await import('../../package.json', {
+    with: { type: 'json' },
+  });
+  expect(client.getServerVersion()).toMatchObject({
+    name: 'localsink',
+    version: manifest.default.version,
+  });
+});
+
 const minimalLog = {
   service_name: 'svc',
   timestamp: 1000,
