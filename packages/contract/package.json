@@ -1,6 +1,6 @@
 {
   "name": "@localsink/contract",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Shared wire-contract schemas and types for the localsink API.",
   "keywords": [
     "localsink",

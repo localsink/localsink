@@ -1,6 +1,6 @@
 {
   "name": "@localsink/test-harness",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "In-process server + DB harness for transport integration tests.",
   "keywords": [
     "integration-tests",
