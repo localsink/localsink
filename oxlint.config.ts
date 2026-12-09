@@ -28,6 +28,7 @@ export default defineConfig({
     'import/consistent-type-specifier-style': ['error', 'prefer-top-level'],
     'import/extensions': [
       'error',
+      'always',
       {
         ts: 'always',
         js: 'never',
