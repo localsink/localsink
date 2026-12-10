@@ -18,8 +18,8 @@ catalog:
   '@hono/node-server': ^2.1.11
   '@hono/zod-validator': ^0.9.1
   '@libsql/client': ^0.18.0
-  '@modelcontextprotocol/client': ^2.4.0
-  '@modelcontextprotocol/server': ^2.4.0
+  '@modelcontextprotocol/client': ^2.5.0
+  '@modelcontextprotocol/server': ^2.5.0
   '@playwright/test': 1.65.2
   '@tailwindcss/vite': 4.3.5
   '@tanstack/react-pacer': ^0.24.1
