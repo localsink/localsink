@@ -29,7 +29,7 @@ catalog:
   '@tsconfig/node26': 26.0.2
   '@tsconfig/strictest': 2.0.9
   '@tsconfig/vite-react': 8.1.2
-  '@types/node': 26.6.11
+  '@types/node': 26.6.12
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
   '@vitejs/plugin-react': 6.3.1
@@ -39,7 +39,7 @@ catalog:
   drizzle-kit: 0.31.11
   drizzle-orm: ^0.45.4
   env-paths: ^4.0.0
-  hono: ^5.0.0
+  hono: ^5.0.1
   husky: 9.1.7
   lint-staged: 17.7.0
   lucide-react: 1.89.0
