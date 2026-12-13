@@ -37,6 +37,12 @@ const CONN_STATUS: Record<
   offline: { color: 'var(--ls-error)', label: 'offline', pulse: 'none' },
 };
 
+const PAUSED_STATUS = {
+  color: FAINT,
+  label: '▸ paused',
+  pulse: 'none',
+} as const;
+
 // Status dot with the radiating ls-pulse ring.
 function StatusDot({ color, pulse }: { color: string; pulse: Pulse }) {
   const style: StyleVars = { background: color, '--ls-status': color };
@@ -176,8 +182,8 @@ export function AppSidebar({
   onToggleTail,
 }: AppSidebarProps) {
   const status = CONN_STATUS[conn];
-  const connected = conn === 'connected';
-  const live = connected && !paused;
+  // The header always shows connectivity. The footer controls polling.
+  const tailStatus = paused ? PAUSED_STATUS : status;
   const services = meta?.services ?? [];
   // Severity facets ordered most-severe first; unrecognized levels (rank -1)
   // fall to the bottom.
@@ -226,18 +232,12 @@ export function AppSidebar({
           <span className="text-ls-fg-faint">live tail</span>
           <span
             className="ml-auto flex items-center gap-[7px]"
-            style={{ color: connected && paused ? FAINT : status.color }}
+            style={{ color: tailStatus.color }}
           >
-            {conn === 'offline' ? null : (
-              // Paused mutes the whole tail state: faint static dot, no pulse
-              // (the pulse reads as "live"). The header dot keeps showing raw
-              // connectivity.
-              <StatusDot
-                color={connected && paused ? FAINT : status.color}
-                pulse={connected && paused ? 'none' : status.pulse}
-              />
-            )}
-            {live ? 'tailing' : connected ? '▸ paused' : status.label}
+            {paused || conn !== 'offline' ? (
+              <StatusDot color={tailStatus.color} pulse={tailStatus.pulse} />
+            ) : null}
+            {tailStatus.label}
           </span>
         </button>
       </SidebarFooter>
