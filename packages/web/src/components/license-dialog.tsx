@@ -19,8 +19,8 @@ import {
 import { useId, useState } from 'react';
 import type { SubmitEvent } from 'react';
 
-import { licenseKeyInputSchema } from '@localsink/contract';
 import type { LicenseActivation, LicenseStatus } from '@localsink/contract';
+import { normalizeLicenseKey } from '@localsink/contract/wire';
 
 import {
   activateLicense,
@@ -138,13 +138,13 @@ function KeyForm({
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsed = licenseKeyInputSchema.safeParse({ key });
-    if (!parsed.success) {
+    const normalized = normalizeLicenseKey(key);
+    if (normalized === null) {
       setError("That doesn't look like a license key.");
       return;
     }
     setError(null);
-    activation.mutate(parsed.data.key);
+    activation.mutate(normalized);
   };
 
   return (

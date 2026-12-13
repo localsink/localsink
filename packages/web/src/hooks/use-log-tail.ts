@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import type { LogRow } from '@localsink/contract';
-import { encodeCursor } from '@localsink/contract';
+import { encodeCursor } from '@localsink/contract/wire';
 
 import { fetchLogs } from '../lib/api.ts';
 import type { LogQuery } from '../lib/api.ts';
