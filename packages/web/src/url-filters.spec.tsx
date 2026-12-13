@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test, vi } from 'vitest';
@@ -6,26 +6,20 @@ import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 
 import { ThemeProvider } from './components/theme-provider.tsx';
+import { createQueryClient } from './lib/query-client.ts';
 import { worker } from './mocks/browser.ts';
+import { deferred } from './mocks/deferred.ts';
 import { createAppRouter } from './router.ts';
 
 // Filters are URL state: the search params drive the backend query, and
 // interactions write back to the URL. Memory history pins the starting URL.
-
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 
 async function renderAt(url: string) {
   const router = createAppRouter(
     createMemoryHistory({ initialEntries: [url] }),
   );
   const screen = await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={createQueryClient()}>
       <ThemeProvider defaultTheme="dark">
         <RouterProvider router={router} />
       </ThemeProvider>

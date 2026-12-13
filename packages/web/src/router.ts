@@ -1,3 +1,4 @@
+import { RouteError } from '@/components/route-error.tsx';
 import { nonEmptyString } from '@/lib/search.ts';
 import {
   createRootRoute,
@@ -6,7 +7,7 @@ import {
 } from '@tanstack/react-router';
 import type { RouterHistory } from '@tanstack/react-router';
 
-import { App, ViewerError } from './App.tsx';
+import { App } from './App.tsx';
 
 // Filters live in the URL (?service=api,auth&level=error&q=slow+query) so a
 // view is refresh-proof and shareable, and each browser tab can hold its own
@@ -25,7 +26,7 @@ function facet(value: unknown): string | undefined {
   return [...new Set(values)].join(',') || undefined;
 }
 
-const rootRoute = createRootRoute();
+const rootRoute = createRootRoute({ errorComponent: RouteError });
 
 export const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -36,7 +37,6 @@ export const indexRoute = createRoute({
     q: nonEmptyString(search['q']),
   }),
   component: App,
-  errorComponent: ViewerError,
 });
 
 const routeTree = rootRoute.addChildren([indexRoute]);

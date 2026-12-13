@@ -1,13 +1,19 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 
+import {
+  licenseStatusSchema,
+  licenseActivationSchema,
+} from '@localsink/contract';
 import type { LicenseActivation, LicenseStatus } from '@localsink/contract';
 
 import { LicenseDialog } from './components/license-dialog.tsx';
+import { createQueryClient } from './lib/query-client.ts';
 import { worker } from './mocks/browser.ts';
+import { deferred } from './mocks/deferred.ts';
 import { communityLicense } from './mocks/handlers.ts';
 
 const KEY = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -23,17 +29,12 @@ const licensed: LicenseStatus = {
   key_hint: '950e',
 };
 
-// A promise and the function that settles it, for holding a request open.
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((settle) => {
-    resolve = settle;
-  });
-  return { promise, resolve };
-}
-
 function serveStatus(status: LicenseStatus) {
-  worker.use(http.get('/api/license', () => HttpResponse.json(status)));
+  worker.use(
+    http.get('/api/license', () =>
+      HttpResponse.json(licenseStatusSchema.parse(status)),
+    ),
+  );
 }
 
 // A modal dialog makes the rest of the page inert, badge included, so the
@@ -45,7 +46,7 @@ async function closeDialog(): Promise<void> {
 async function openDialog(status: LicenseStatus = communityLicense) {
   serveStatus(status);
   const screen = await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={createQueryClient()}>
       <LicenseDialog />
     </QueryClientProvider>,
   );
@@ -87,7 +88,7 @@ test('activating a key flips the badge to Licensed', async () => {
         reason: null,
         status: licensed,
       };
-      return HttpResponse.json(result);
+      return HttpResponse.json(licenseActivationSchema.parse(result));
     }),
   );
   const { screen, dialog } = await openDialog();
@@ -142,7 +143,7 @@ test.each([
           reason,
           status: communityLicense,
         };
-        return HttpResponse.json(result);
+        return HttpResponse.json(licenseActivationSchema.parse(result));
       }),
     );
     const { dialog } = await openDialog();
@@ -164,9 +165,11 @@ test('Licensed shows the license and can check, replace and remove it', async ()
   worker.use(
     http.post('/api/license/check', () => {
       checks += 1;
-      return HttpResponse.json(licensed);
+      return HttpResponse.json(licenseStatusSchema.parse(licensed));
     }),
-    http.delete('/api/license', () => HttpResponse.json(communityLicense)),
+    http.delete('/api/license', () =>
+      HttpResponse.json(licenseStatusSchema.parse(communityLicense)),
+    ),
   );
   const { screen, dialog } = await openDialog(licensed);
 
@@ -211,11 +214,11 @@ test('replacing, checking and removing wait for one another', async () => {
         reason: 'not_found',
         status: licensed,
       };
-      return HttpResponse.json(result);
+      return HttpResponse.json(licenseActivationSchema.parse(result));
     }),
     http.post('/api/license/check', async () => {
       await check.promise;
-      return HttpResponse.json(licensed);
+      return HttpResponse.json(licenseStatusSchema.parse(licensed));
     }),
   );
   const { dialog } = await openDialog(licensed);
@@ -316,7 +319,7 @@ test('a non-production licensing server is named', async () => {
 test('the badge opens and closes the dialog from the keyboard', async () => {
   serveStatus(communityLicense);
   const screen = await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={createQueryClient()}>
       <LicenseDialog />
     </QueryClientProvider>,
   );
@@ -348,7 +351,9 @@ test('shows the result of a background check as soon as it lands', async () => {
 test('a successful check clears an earlier removal error', async () => {
   worker.use(
     http.delete('/api/license', () => new HttpResponse(null, { status: 500 })),
-    http.post('/api/license/check', () => HttpResponse.json(licensed)),
+    http.post('/api/license/check', () =>
+      HttpResponse.json(licenseStatusSchema.parse(licensed)),
+    ),
   );
   const { dialog } = await openDialog(licensed);
   await dialog
@@ -356,5 +361,33 @@ test('a successful check clears an earlier removal error', async () => {
     .click();
   await expect.element(dialog.getByRole('alert')).toBeInTheDocument();
   await dialog.getByRole('button', { name: 'Check now' }).click();
+  await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
+});
+
+test('a successful replacement clears an earlier check failure', async () => {
+  worker.use(
+    http.post(
+      '/api/license/check',
+      () => new HttpResponse(null, { status: 500 }),
+    ),
+    http.put('/api/license', () =>
+      HttpResponse.json(
+        licenseActivationSchema.parse({
+          outcome: 'activated',
+          reason: null,
+          status: { ...licensed, customer: 'Replacement' },
+        }),
+      ),
+    ),
+  );
+  const { dialog } = await openDialog(licensed);
+  await dialog.getByRole('button', { name: 'Check now' }).click();
+  await expect.element(dialog.getByRole('alert')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Replace key' }).click();
+  await dialog.getByLabelText('New license key').fill(KEY);
+  await dialog.getByRole('button', { name: 'Replace', exact: true }).click();
+  await expect
+    .element(dialog.getByText('Replacement', { exact: true }))
+    .toBeVisible();
   await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
 });

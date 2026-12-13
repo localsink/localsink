@@ -1,15 +1,17 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 
+import { logPageSchema } from '@localsink/contract';
 import type { LogPage, LogRow } from '@localsink/contract';
 import { sampleLogs } from '@localsink/contract/fixtures';
 import { decodeCursor, encodeIdCursor } from '@localsink/contract/wire';
 
 import { ThemeProvider } from './components/theme-provider.tsx';
+import { createQueryClient } from './lib/query-client.ts';
 import { worker } from './mocks/browser.ts';
 import { createAppRouter } from './router.ts';
 
@@ -23,7 +25,7 @@ async function renderApp() {
     createMemoryHistory({ initialEntries: ['/'] }),
   );
   return await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={createQueryClient()}>
       <ThemeProvider defaultTheme="dark">
         <RouterProvider router={router} />
       </ThemeProvider>
@@ -50,7 +52,7 @@ test('a row arriving after the initial page appends into the list', async () => 
         next_cursor: null,
         has_more: false,
       };
-      return HttpResponse.json(body);
+      return HttpResponse.json(logPageSchema.parse(body));
     }),
   );
 
@@ -109,7 +111,7 @@ test('scrolling up holds arrivals behind a "N new" pill; the pill flushes them',
       };
       nextId += 1;
       const body: LogPage = { data: [row], next_cursor: null, has_more: false };
-      return HttpResponse.json(body);
+      return HttpResponse.json(logPageSchema.parse(body));
     }),
   );
 
@@ -160,7 +162,7 @@ test('scrolling to the top loads older history pages without jumping', async () 
       const params = new URL(request.url).searchParams;
       if (params.get('after_id') !== null) {
         const body: LogPage = { data: [], next_cursor: null, has_more: false };
-        return HttpResponse.json(body);
+        return HttpResponse.json(logPageSchema.parse(body));
       }
       let start = 0;
       const cursor = params.get('cursor');
@@ -178,7 +180,7 @@ test('scrolling to the top loads older history pages without jumping', async () 
         next_cursor: hasMore && lastRow ? encodeIdCursor(lastRow.id) : null,
         has_more: hasMore,
       };
-      return HttpResponse.json(body);
+      return HttpResponse.json(logPageSchema.parse(body));
     }),
   );
 
@@ -253,7 +255,7 @@ test(
             next_cursor: null,
             has_more: matching.length > limit,
           };
-          return HttpResponse.json(body);
+          return HttpResponse.json(logPageSchema.parse(body));
         }
         let start = 0;
         const cursor = params.get('cursor');
@@ -271,7 +273,7 @@ test(
           next_cursor: hasMore && lastRow ? encodeIdCursor(lastRow.id) : null,
           has_more: hasMore,
         };
-        return HttpResponse.json(body);
+        return HttpResponse.json(logPageSchema.parse(body));
       }),
     );
 
@@ -333,7 +335,7 @@ test('the footer toggle pauses polling entirely and resumes with a catch-up', as
       };
       nextId += 1;
       const body: LogPage = { data: [row], next_cursor: null, has_more: false };
-      return HttpResponse.json(body);
+      return HttpResponse.json(logPageSchema.parse(body));
     }),
   );
 

@@ -15,21 +15,6 @@ import { useLogTail } from '@/hooks/use-log-tail.ts';
 import { fetchMeta } from '@/lib/api.ts';
 import { useQuery } from '@tanstack/react-query';
 
-export function ViewerError() {
-  return (
-    <div role="alert" className="p-6">
-      The log viewer couldn't display this response.{' '}
-      <button
-        type="button"
-        className="underline"
-        onClick={() => window.location.reload()}
-      >
-        Reload viewer
-      </button>
-    </div>
-  );
-}
-
 export function App() {
   const {
     selectedServices,
@@ -42,7 +27,6 @@ export function App() {
   const { data: meta = null, refetch } = useQuery({
     queryKey: ['meta'],
     queryFn: ({ signal }) => fetchMeta(signal),
-    retry: false,
     refetchInterval: 5000,
   });
   const {

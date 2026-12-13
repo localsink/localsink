@@ -348,7 +348,6 @@ export function LicenseDialog() {
   const license = useQuery({
     queryKey: LICENSE_QUERY_KEY,
     queryFn: ({ signal }) => fetchLicense(signal),
-    retry: false,
     refetchInterval: (query) =>
       query.state.data?.checking ? CHECKING_POLL_MS : LICENSE_POLL_MS,
   });

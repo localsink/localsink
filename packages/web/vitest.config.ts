@@ -17,6 +17,7 @@ export default mergeConfig(
   mergeConfig(viteConfig, configShared),
   defineProject({
     plugins: [msw({ mode: 'worker-only' })],
+    optimizeDeps: { include: ['react-dom/client'] },
     test: {
       name: 'web-unit',
       include: SPEC_GLOB,
