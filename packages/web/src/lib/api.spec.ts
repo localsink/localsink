@@ -128,6 +128,17 @@ test('rejects an empty truncated page and a non-advancing forward page', async (
   );
 });
 
+test('a null row is rejected as an invalid log ID before reading its fields', async () => {
+  worker.use(
+    http.get('/api/logs', () =>
+      HttpResponse.json({ data: [null], has_more: false, next_cursor: null }),
+    ),
+  );
+  await expect(api.fetchLogs({ order: 'id' })).rejects.toThrow(
+    'Invalid log order',
+  );
+});
+
 test('checks license reads, failed activation, refresh and removal against the shared contract', async () => {
   worker.use(
     http.put('/api/license', () =>

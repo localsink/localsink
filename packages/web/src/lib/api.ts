@@ -74,6 +74,8 @@ export async function fetchLogs(
       : undefined);
   for (const row of page.data) {
     if (
+      typeof row !== 'object' ||
+      row === null ||
       !Number.isSafeInteger(row.id) ||
       row.id <= 0 ||
       (previous !== undefined &&

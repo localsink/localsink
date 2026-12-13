@@ -137,13 +137,13 @@ function KeyForm({
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsed = normalizeLicenseKey(key);
-    if (parsed === null) {
+    const normalized = normalizeLicenseKey(key);
+    if (normalized === null) {
       setError("That doesn't look like a license key.");
       return;
     }
     setError(null);
-    activation.mutate(parsed);
+    activation.mutate(normalized);
   };
 
   return (
