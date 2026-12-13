@@ -7,7 +7,7 @@ import { levelStyleFor } from '@/lib/levels.ts';
 import { paletteColor } from '@/lib/service-color.ts';
 import type { Direction, Filters } from '@/lib/tail-state.ts';
 import type { RefCallback } from 'react';
-import { memo, useState, useLayoutEffect, useRef } from 'react';
+import { memo, useState, useEffect, useLayoutEffect, useRef } from 'react';
 
 import type { LogRow as LogRowData } from '@localsink/contract';
 // How close to the bottom edge still counts as "at the bottom". A couple of
@@ -105,6 +105,28 @@ function filterSummary(filters: Filters) {
   );
 }
 
+// Most local requests finish within a frame. Delay the entire overlay so
+// neither the status nor the dimming flashes during a quick replacement.
+function PreviousResults({ filters }: { filters: Filters }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <div className="absolute inset-0 z-10 bg-ls-bg/50 px-2 pt-1">
+      <div
+        role="status"
+        className="truncate rounded bg-ls-bg-2 px-3 py-2 font-mono text-xs text-ls-fg shadow-sm"
+      >
+        Showing previous results · {filterSummary(filters)}
+      </div>
+    </div>
+  );
+}
+
 type LogListProps = {
   view: TailView;
   onPinnedChange: (pinned: boolean) => void;
@@ -181,16 +203,9 @@ export function LogList({
 
   return (
     <div className="relative min-h-0 flex-1">
-      {previousFilters ? (
-        <div
-          role="status"
-          className="absolute inset-x-2 top-1 z-10 truncate rounded bg-ls-bg-2 px-3 py-2 font-mono text-xs text-ls-fg shadow-sm"
-        >
-          Showing previous results · {filterSummary(previousFilters)}
-        </div>
-      ) : null}
+      {previousFilters ? <PreviousResults filters={previousFilters} /> : null}
       <div
-        className="h-full aria-busy:opacity-50"
+        className="h-full"
         inert={!!previousFilters}
         aria-busy={!!previousFilters}
       >

@@ -68,8 +68,9 @@ trade-offs behind the publication limit.
 
 Search updates the current URL after 250 ms. Facet clicks create history
 entries and preserve pending text. Back and Forward restore the query in
-the destination URL. During a filter change the previous results are
-labeled and unavailable for interaction until a new snapshot arrives.
+the destination URL. During a filter change the previous results stay in
+place and cannot be interacted with. If the request takes longer than
+200 ms, an overlay dims the rows and identifies their previous filters.
 A failed replacement clears them and offers a retry.
 
 Tab enters the list at one disclosure, initially the newest row. Use Up,
