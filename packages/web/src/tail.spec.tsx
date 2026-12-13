@@ -7,6 +7,7 @@ import { page } from 'vitest/browser';
 
 import type { LogPage, LogRow } from '@localsink/contract';
 import { sampleLogs } from '@localsink/contract/fixtures';
+import { decodeCursor, encodeIdCursor } from '@localsink/contract/wire';
 
 import { ThemeProvider } from './components/theme-provider.tsx';
 import { worker } from './mocks/browser.ts';
@@ -153,9 +154,7 @@ test('scrolling to the top loads older history pages without jumping', async () 
   // Same cursor semantics as the real handler; tail polls report nothing
   // new. The default 50-row page would swallow all fixtures whole.
   const PAGE = 10;
-  const sorted = sampleLogs.toSorted(
-    (a, b) => b.timestamp - a.timestamp || b.id - a.id,
-  );
+  const sorted = sampleLogs.toSorted((a, b) => b.id - a.id);
   worker.use(
     http.get('/api/logs', ({ request }) => {
       const params = new URL(request.url).searchParams;
@@ -166,11 +165,8 @@ test('scrolling to the top loads older history pages without jumping', async () 
       let start = 0;
       const cursor = params.get('cursor');
       if (cursor !== null) {
-        const ts = Number(cursor.split(':')[0]);
-        const id = Number(cursor.split(':')[1]);
-        const index = sorted.findIndex(
-          (log) => log.timestamp < ts || (log.timestamp === ts && log.id < id),
-        );
+        const { id } = decodeCursor(cursor);
+        const index = sorted.findIndex((log) => log.id < id);
         start = index < 0 ? sorted.length : index;
       }
       const paged = sorted.slice(start, start + PAGE + 1);
@@ -179,8 +175,7 @@ test('scrolling to the top loads older history pages without jumping', async () 
       const lastRow = data.at(-1);
       const body: LogPage = {
         data,
-        next_cursor:
-          hasMore && lastRow ? `${lastRow.timestamp}:${lastRow.id}` : null,
+        next_cursor: hasMore && lastRow ? encodeIdCursor(lastRow.id) : null,
         has_more: hasMore,
       };
       return HttpResponse.json(body);
@@ -242,12 +237,10 @@ test(
     const all: LogRow[] = Array.from({ length: TOTAL }, (_, index) => ({
       ...template,
       id: index + 1,
-      timestamp: 1_750_000_000_000 + (index + 1) * 1000,
+      timestamp: 1_750_000_000_000 - (index + 1) * 1000,
       message: `window row ${String(index + 1)}`,
     }));
-    const sorted = all.toSorted(
-      (a, b) => b.timestamp - a.timestamp || b.id - a.id,
-    );
+    const sorted = all.toSorted((a, b) => b.id - a.id);
     worker.use(
       http.get('/api/logs', ({ request }) => {
         const params = new URL(request.url).searchParams;
@@ -265,12 +258,8 @@ test(
         let start = 0;
         const cursor = params.get('cursor');
         if (cursor !== null) {
-          const ts = Number(cursor.split(':')[0]);
-          const id = Number(cursor.split(':')[1]);
-          const index = sorted.findIndex(
-            (log) =>
-              log.timestamp < ts || (log.timestamp === ts && log.id < id),
-          );
+          const { id } = decodeCursor(cursor);
+          const index = sorted.findIndex((log) => log.id < id);
           start = index < 0 ? sorted.length : index;
         }
         const paged = sorted.slice(start, start + limit + 1);
@@ -279,8 +268,7 @@ test(
         const lastRow = data.at(-1);
         const body: LogPage = {
           data,
-          next_cursor:
-            hasMore && lastRow ? `${lastRow.timestamp}:${lastRow.id}` : null,
+          next_cursor: hasMore && lastRow ? encodeIdCursor(lastRow.id) : null,
           has_more: hasMore,
         };
         return HttpResponse.json(body);
@@ -357,6 +345,8 @@ test('the footer toggle pauses polling entirely and resumes with a catch-up', as
 
   // Two poll intervals with no after_id request: the schedule is stopped.
   const before = nextId;
+  window.dispatchEvent(new Event('online'));
+  document.dispatchEvent(new Event('visibilitychange'));
   await new Promise((resolve) => setTimeout(resolve, 2500));
   expect(nextId).toBe(before);
 

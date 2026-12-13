@@ -1,11 +1,10 @@
+import type { ConnectionState } from '@/lib/tail-state.ts';
 import type { CSSProperties } from 'react';
 
 import { cn } from '../lib/utils.ts';
 
 // CSSProperties widened for the --status custom property the Retry hover reads.
 type StyleVars = CSSProperties & Record<`--${string}`, string>;
-
-export type ConnectionState = 'connected' | 'reconnecting' | 'offline';
 
 // Slim strip shown below the topbar only when not connected (refined.css
 // .r-connbar); the log list stays visible beneath it.
@@ -29,10 +28,17 @@ const STATE = {
 
 type ConnectionBannerProps = {
   conn: ConnectionState;
+  paused: boolean;
+  seeded: boolean;
   onRetry?: () => void;
 };
 
-export function ConnectionBanner({ conn, onRetry }: ConnectionBannerProps) {
+export function ConnectionBanner({
+  conn,
+  paused,
+  seeded,
+  onRetry,
+}: ConnectionBannerProps) {
   if (conn === 'connected') return null;
   const state = STATE[conn];
   const dotStyle: StyleVars = {
@@ -56,7 +62,7 @@ export function ConnectionBanner({ conn, onRetry }: ConnectionBannerProps) {
         {state.message}
       </span>
       <span className="min-w-0 truncate whitespace-nowrap text-[var(--ls-fg-faint)]">
-        {state.meta}
+        {paused ? 'tail paused' : seeded ? state.meta : 'retrying every second'}
       </span>
       <button
         type="button"

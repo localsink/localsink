@@ -1,6 +1,5 @@
 import { AppSidebar } from '@/components/app-sidebar.tsx';
 import { ConnectionBanner } from '@/components/connection-banner.tsx';
-import type { ConnectionState } from '@/components/connection-banner.tsx';
 import { LicenseDialog } from '@/components/license-dialog.tsx';
 import { LogList } from '@/components/log-list.tsx';
 import { ModeToggle } from '@/components/mode-toggle.tsx';
@@ -36,9 +35,6 @@ const META_POLL_MS = 5000;
 // changes — every distinct `q` tears down and re-seeds the whole tail, so
 // writing per keystroke would fire a seed fetch per character.
 const SEARCH_DEBOUNCE_MS = 250;
-// Consecutive failures before the banner escalates reconnecting → offline.
-const OFFLINE_AFTER = 3;
-
 function toggleInSet(prev: Set<string>, key: string): Set<string> {
   const next = new Set(prev);
   if (next.has(key)) next.delete(key);
@@ -98,31 +94,25 @@ export default function App() {
   const trimmedQuery = query.trim();
   if (trimmedQuery !== '') filters.q = trimmedQuery;
 
-  const metaQuery = useQuery({
+  const { data: meta = null, refetch } = useQuery({
     queryKey: ['meta'],
     queryFn: ({ signal }) => fetchMeta(signal),
     retry: false,
     refetchInterval: META_POLL_MS,
   });
-  const tail = useLogTail(filters);
-  const { failures } = tail;
-
-  const meta = metaQuery.data ?? null;
-  // Oldest→newest, straight from the tail buffer — the list renders
-  // terminal-style with the newest row at the bottom.
-  const logs = tail.logs;
-
-  // Connectivity derived from the logs poll — no separate health ping.
-  const conn: ConnectionState =
-    failures === 0
-      ? 'connected'
-      : failures < OFFLINE_AFTER
-        ? 'reconnecting'
-        : 'offline';
-
+  const {
+    view,
+    connection: conn,
+    paused,
+    toggle: toggleTail,
+    load,
+    setPinned,
+    jump,
+    retry: retryTail,
+  } = useLogTail(filters);
   const retry = () => {
-    void tail.refetch();
-    void metaQuery.refetch();
+    retryTail();
+    void refetch();
   };
 
   const colorMap = buildServiceColorMap(meta?.services ?? []);
@@ -180,8 +170,8 @@ export default function App() {
         onClearServices={clearServices}
         onClearLevels={clearLevels}
         conn={conn}
-        paused={tail.paused}
-        onToggleTail={tail.toggleTail}
+        paused={paused}
+        onToggleTail={toggleTail}
       />
       <SidebarInset className="flex min-h-0 min-w-0 flex-col overflow-hidden">
         <header className="flex h-[52px] flex-none items-center gap-3 border-b border-[var(--ls-border-soft)] px-5">
@@ -197,24 +187,21 @@ export default function App() {
             <ModeToggle />
           </div>
         </header>
-        <ConnectionBanner conn={conn} onRetry={retry} />
+        <ConnectionBanner
+          conn={conn}
+          paused={paused}
+          seeded={view.seeded}
+          onRetry={retry}
+        />
         <LogList
-          logs={logs}
+          view={view}
           colorFor={colorFor}
           levelStyleFor={levelStyleFor}
           openIds={openIds}
           onToggle={toggle}
-          pinned={tail.pinned}
-          onPinnedChange={tail.setPinned}
-          pendingCount={tail.pendingCount}
-          detached={tail.detached}
-          onJumpToLive={tail.jumpToLive}
-          onLoadOlder={() => {
-            void tail.loadOlder();
-          }}
-          onLoadNewer={() => {
-            void tail.loadNewer();
-          }}
+          onPinnedChange={setPinned}
+          onJumpToLive={jump}
+          onLoad={load}
         />
         <div className="flex-none border-t border-[var(--ls-border-soft)] px-5 pt-3 pb-4">
           <Input

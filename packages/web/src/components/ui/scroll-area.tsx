@@ -6,10 +6,12 @@ function ScrollArea({
   className,
   children,
   viewportRef,
+  onViewportScroll,
   ...props
 }: ScrollAreaPrimitive.Root.Props & {
   // Escape hatch to the scrollable element itself, for scroll-position
   // logic like the log list's pin-to-bottom.
+  onViewportScroll?: ScrollAreaPrimitive.Viewport.Props['onScroll'];
   viewportRef?: Ref<HTMLDivElement>;
 }) {
   return (
@@ -20,6 +22,7 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         ref={viewportRef}
+        onScroll={onViewportScroll}
         data-slot="scroll-area-viewport"
         className="size-full [overflow-anchor:none] rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
       >

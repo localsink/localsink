@@ -1,10 +1,10 @@
-import type { ConnectionState } from '@/components/connection-banner.tsx';
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
 } from '@/components/ui/sidebar.tsx';
+import type { ConnectionState } from '@/lib/tail-state.ts';
 import { CheckIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
