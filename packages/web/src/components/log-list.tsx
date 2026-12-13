@@ -4,7 +4,7 @@ import { ScrollArea } from '@/components/ui/scroll-area.tsx';
 import type { TailView } from '@/hooks/use-log-tail.ts';
 import { levelStyleFor } from '@/lib/levels.ts';
 import { paletteColor } from '@/lib/service-color.ts';
-import type { Direction } from '@/lib/tail-state.ts';
+import type { Direction, Filters } from '@/lib/tail-state.ts';
 import { memo, useState, useLayoutEffect, useRef } from 'react';
 
 import type { LogRow as LogRowData } from '@localsink/contract';
@@ -75,6 +75,19 @@ const LogEntry = memo(function LogEntry({ log }: { log: LogRowData }) {
   );
 });
 
+function filterSummary(filters: Filters) {
+  return (
+    [
+      filters.service_name?.length &&
+        'service ' + filters.service_name.join(', '),
+      filters.level?.length && 'level ' + filters.level.join(', '),
+      filters.q && 'search “' + filters.q + '”',
+    ]
+      .filter(Boolean)
+      .join(' · ') || 'all logs'
+  );
+}
+
 type LogListProps = {
   view: TailView;
   onPinnedChange: (pinned: boolean) => void;
@@ -90,6 +103,7 @@ export function LogList({
 }: LogListProps) {
   const {
     rows: logs,
+    previousFilters,
     pinned,
     loadingHistory,
     detached,
@@ -102,6 +116,7 @@ export function LogList({
   const armedRef = useRef<ArmedAnchors | null>(null);
 
   function handleScroll(viewport: HTMLDivElement) {
+    if (previousFilters) return;
     const gap =
       viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
     const atBottom = gap <= AT_BOTTOM_EPSILON_PX;
@@ -116,7 +131,10 @@ export function LogList({
   // changes and diverts arrivals to pending while reading history.
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport) return;
+    if (!viewport || previousFilters) {
+      armedRef.current = null;
+      return;
+    }
     if (loadingHistory) {
       armedRef.current = measureAnchors(viewport, logs);
       return;
@@ -140,29 +158,43 @@ export function LogList({
         AT_BOTTOM_EPSILON_PX
     )
       onPinnedChange(true);
-  }, [loadingHistory, pinned, logs, detached, onPinnedChange]);
+  }, [previousFilters, loadingHistory, pinned, logs, detached, onPinnedChange]);
 
   return (
     <div className="relative min-h-0 flex-1">
-      <ScrollArea
-        className="h-full"
-        viewportRef={viewportRef}
-        onViewportScroll={(event) => handleScroll(event.currentTarget)}
-      >
-        <div className="px-2 py-1">
-          {!logs.length ? (
-            <div role="status" className="p-6 font-mono text-ls-fg-faint">
-              {seeded
-                ? 'no logs match the current filters'
-                : failures
-                  ? 'Unable to load logs.'
-                  : 'Loading logs…'}
-            </div>
-          ) : (
-            logs.map((log) => <LogEntry key={log.id} log={log} />)
-          )}
+      {previousFilters ? (
+        <div
+          role="status"
+          className="absolute inset-x-2 top-1 z-10 truncate rounded bg-ls-bg-2 px-3 py-2 font-mono text-xs text-ls-fg shadow-sm"
+        >
+          Showing previous results · {filterSummary(previousFilters)}
         </div>
-      </ScrollArea>
+      ) : null}
+      <div
+        className="h-full aria-busy:opacity-50"
+        inert={!!previousFilters}
+        aria-busy={!!previousFilters}
+      >
+        <ScrollArea
+          className="h-full"
+          viewportRef={viewportRef}
+          onViewportScroll={(event) => handleScroll(event.currentTarget)}
+        >
+          <div className="px-2 py-1">
+            {!logs.length ? (
+              <div role="status" className="p-6 font-mono text-ls-fg-faint">
+                {seeded
+                  ? 'no logs match the current filters'
+                  : failures
+                    ? 'Unable to load logs.'
+                    : 'Loading logs…'}
+              </div>
+            ) : (
+              logs.map((log) => <LogEntry key={log.id} log={log} />)
+            )}
+          </div>
+        </ScrollArea>
+      </div>
       {pendingCount > 0 || detached ? (
         <button
           type="button"

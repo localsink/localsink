@@ -138,7 +138,7 @@ test('pause and filter changes supersede in-flight work and preserve explicit pa
     type: 'reset',
     filters: { q: 'search' },
   });
-  expect(reset.rows).toHaveLength(0);
+  expect(reset.rows).toBe(paused.rows);
   const filtered = deliver(reset, page(500, 1));
   expect(filtered.poll).toBeNull();
   expect(pollQuery(tailReducer(filtered, { type: 'toggle' })).after_id).toBe(
@@ -346,4 +346,39 @@ test('scrolling away keeps the remaining queue and invalidates local and history
       }),
     ).toBe(state);
   }
+});
+
+test('stale snapshots reject navigation and late completions while retaining the original label', () => {
+  const original = tailReducer(queued(2), { type: 'pin', pinned: false });
+  const first = tailReducer(original, {
+    type: 'reset',
+    filters: { q: 'first' },
+  });
+  const last = tailReducer(first, { type: 'reset', filters: { q: 'last' } });
+  expect(last.rows).toBe(original.rows);
+  expect(last.previousFilters).toBe(original.filters);
+  expect(last.pending).toHaveLength(0);
+  expect(last.cursor).toBeNull();
+  for (const action of [
+    { type: 'pin', pinned: true },
+    { type: 'load', direction: 'older' },
+    { type: 'jump' },
+    { type: 'polled', request: network(first), page: page(99, 1) },
+  ] as const)
+    expect(tailReducer(last, action)).toBe(last);
+  const success = deliver(last, page(900, 1));
+  expect(success).toMatchObject({
+    pinned: true,
+    previousFilters: null,
+    seeded: true,
+  });
+  expect(
+    tailReducer(success, { type: 'failed', request: network(first) }),
+  ).toBe(success);
+  expect(
+    tailReducer(success, { type: 'failed', request: network(success) }).rows,
+  ).toBe(success.rows);
+  expect(
+    tailReducer(last, { type: 'failed', request: network(last) }),
+  ).toMatchObject({ rows: [], previousFilters: null, seeded: false });
 });

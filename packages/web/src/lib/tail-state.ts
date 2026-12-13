@@ -29,6 +29,7 @@ type Flush = { kind: 'flush'; buffered?: never };
 type HistoryRequest = { direction: Direction; query: LogQuery };
 export type TailState = {
   filters: Filters;
+  previousFilters: Filters | null;
   rows: LogRow[];
   pending: LogRow[];
   cursor: string | null;
@@ -58,6 +59,7 @@ function schedule(delay = 0, drained = 0): Poll {
 export function initialTail(filters: Filters, paused = false): TailState {
   return {
     filters,
+    previousFilters: null,
     rows: [],
     pending: [],
     cursor: null,
@@ -157,6 +159,8 @@ function receive(state: TailState, page: LogPage, request: Poll): TailState {
     return {
       ...next,
       seeded: true,
+      previousFilters: null,
+      pinned: !state.seeded || state.pinned,
       rows: page.data.toReversed(),
       cursor: page.next_cursor,
     };
@@ -193,8 +197,18 @@ function receive(state: TailState, page: LogPage, request: Poll): TailState {
 
 export function tailReducer(state: TailState, action: Action): TailState {
   switch (action.type) {
-    case 'reset':
-      return initialTail(action.filters, state.paused);
+    case 'reset': {
+      const fresh = initialTail(action.filters, state.paused);
+      if (!state.rows.length) return fresh;
+      // Only the original filters describe the displayed rows across
+      // multiple outstanding edits. Every request and cursor is new.
+      return {
+        ...fresh,
+        rows: state.rows,
+        pinned: state.pinned,
+        previousFilters: state.previousFilters ?? state.filters,
+      };
+    }
     case 'flush':
       return action.request === state.poll ? reveal(state) : state;
     case 'toggle':
@@ -215,6 +229,8 @@ export function tailReducer(state: TailState, action: Action): TailState {
       return {
         ...state,
         failures: state.failures + 1,
+        rows: state.seeded ? state.rows : [],
+        previousFilters: null,
         poll: state.paused ? null : schedule(POLL_MS),
       };
     case 'polled':
@@ -222,7 +238,8 @@ export function tailReducer(state: TailState, action: Action): TailState {
         ? receive(state, action.page, action.request)
         : state;
     case 'pin':
-      if (state.detached || state.pinned === action.pinned) return state;
+      if (!state.seeded || state.detached || state.pinned === action.pinned)
+        return state;
       if (action.pinned) return pin(state);
       // Cancel a fast-forward that was requested while still pinned.
       return {
@@ -237,6 +254,7 @@ export function tailReducer(state: TailState, action: Action): TailState {
             : state.poll,
       };
     case 'jump':
+      if (!state.seeded) return state;
       return state.detached
         ? initialTail(state.filters, state.paused)
         : pin(state);
