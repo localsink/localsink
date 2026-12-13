@@ -1,0 +1,90 @@
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, FocusEvent } from 'react';
+
+import type { LogRow } from '@localsink/contract';
+
+const DISCLOSURE = 'button[data-disclosure]';
+
+function navigate(event: KeyboardEvent<HTMLDivElement>) {
+  const button = event.target;
+  if (!(button instanceof HTMLButtonElement) || !button.matches(DISCLOSURE))
+    return;
+  const entry = button.closest('[data-log-id]');
+  if (!entry) return;
+  let target: Element | null | undefined;
+  switch (event.key) {
+    case 'Home':
+      target = entry.parentElement?.firstElementChild;
+      break;
+    case 'End':
+      target = entry.parentElement?.lastElementChild;
+      break;
+    case 'ArrowUp':
+      target = entry.previousElementSibling;
+      break;
+    case 'ArrowDown':
+      target = entry.nextElementSibling;
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
+  target?.querySelector<HTMLButtonElement>(DISCLOSURE)?.focus();
+}
+
+export function useDisclosureFocus(rows: LogRow[], stale: boolean) {
+  const [active, setActive] = useState<number | null>(null);
+  const container = useRef<HTMLDivElement>(null);
+  const removed = useRef<number | null>(null);
+
+  // Follow the newest row until a disclosure actually receives focus.
+  // A trim can only remove a prefix or suffix of the ordered window.
+  if (active !== null && !rows.some((row) => row.id === active)) {
+    const first = rows[0]?.id;
+    setActive(
+      first !== undefined && active < first ? first : (rows.at(-1)?.id ?? null),
+    );
+  }
+
+  function onFocus(event: FocusEvent<HTMLDivElement>) {
+    if (event.target.matches(DISCLOSURE))
+      setActive(Number(event.target.dataset['disclosure']));
+  }
+
+  const activeDisclosureRef = useCallback(
+    (button: HTMLButtonElement | null) => {
+      if (!button) return undefined;
+      const id = Number(button.dataset['disclosure']);
+      return () => {
+        // After DOM removal, blur and a deliberate click on whitespace both
+        // leave focus on the body. Check ownership before the node goes away.
+        if (document.activeElement === button) removed.current = id;
+      };
+    },
+    [],
+  );
+
+  useLayoutEffect(() => {
+    const id = removed.current;
+    removed.current = null;
+    if (
+      id === null ||
+      stale ||
+      document.activeElement !== document.body ||
+      rows.some((row) => row.id === id)
+    )
+      return;
+    const list = container.current;
+    const target = list?.querySelector<HTMLButtonElement>(
+      'button[data-disclosure][tabindex="0"]',
+    );
+    (target ?? list)?.focus({ preventScroll: true });
+  });
+  return {
+    container,
+    onFocus,
+    onKeyDown: navigate,
+    activeDisclosureRef,
+    tabStop: active ?? rows.at(-1)?.id,
+  };
+}

@@ -32,6 +32,8 @@ test('renders the level badge and the message', async () => {
       serviceColor="var(--ls-svc-1)"
       levelStyle={levelStyle}
       open={false}
+      tabbable
+      disclosureRef={undefined}
       onToggle={() => undefined}
     />,
   );

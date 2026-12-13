@@ -1,10 +1,12 @@
 import { DetailBody } from '@/components/detail-body.tsx';
 import { LogRow } from '@/components/log-row.tsx';
 import { ScrollArea } from '@/components/ui/scroll-area.tsx';
+import { useDisclosureFocus } from '@/hooks/use-disclosure-focus.ts';
 import type { TailView } from '@/hooks/use-log-tail.ts';
 import { levelStyleFor } from '@/lib/levels.ts';
 import { paletteColor } from '@/lib/service-color.ts';
 import type { Direction, Filters } from '@/lib/tail-state.ts';
+import type { RefCallback } from 'react';
 import { memo, useState, useLayoutEffect, useRef } from 'react';
 
 import type { LogRow as LogRowData } from '@localsink/contract';
@@ -47,30 +49,45 @@ function measureAnchors(
   };
 }
 
+function LogDetail({ log, color }: { log: LogRowData; color: string }) {
+  return (
+    <div
+      className="mt-[2px] mr-[14px] mb-[10px] ml-[142px] rounded-r-[8px] border-l-2 bg-ls-bg-2 px-[15px] py-[11px] font-mono text-[12.5px] leading-[1.7] whitespace-pre-wrap text-ls-fg-dim"
+      style={{ borderLeftColor: color }}
+    >
+      <div className="mb-[9px] border-b border-ls-border-soft pb-[9px] break-words whitespace-pre-wrap text-ls-fg">
+        {log.message}
+      </div>
+      <DetailBody log={log} />
+    </div>
+  );
+}
+
 // Expansion belongs to a mounted entry and is released on eviction.
-const LogEntry = memo(function LogEntry({ log }: { log: LogRowData }) {
+type EntryProps = {
+  log: LogRowData;
+  tabbable: boolean;
+  disclosureRef: RefCallback<HTMLButtonElement> | undefined;
+};
+const LogEntry = memo(function LogEntry({
+  log,
+  tabbable,
+  disclosureRef,
+}: EntryProps) {
   const [open, setOpen] = useState(false);
   const levelStyle = levelStyleFor(log.level);
   return (
     <div data-testid="log-row" data-log-id={log.id}>
       <LogRow
         log={log}
+        tabbable={tabbable}
+        disclosureRef={disclosureRef}
         serviceColor={paletteColor(log.service_name)}
         levelStyle={levelStyle}
         open={open}
         onToggle={() => setOpen((value) => !value)}
       />
-      {open ? (
-        <div
-          className="mt-[2px] mr-[14px] mb-[10px] ml-[142px] rounded-r-[8px] border-l-2 bg-ls-bg-2 px-[15px] py-[11px] font-mono text-[12.5px] leading-[1.7] whitespace-pre-wrap text-ls-fg-dim"
-          style={{ borderLeftColor: levelStyle.color }}
-        >
-          <div className="mb-[9px] border-b border-ls-border-soft pb-[9px] break-words whitespace-pre-wrap text-ls-fg">
-            {log.message}
-          </div>
-          <DetailBody log={log} />
-        </div>
-      ) : null}
+      {open ? <LogDetail log={log} color={levelStyle.color} /> : null}
     </div>
   );
 });
@@ -112,6 +129,8 @@ export function LogList({
     pendingCount,
     hasOlder,
   } = view;
+  const { container, onFocus, onKeyDown, tabStop, activeDisclosureRef } =
+    useDisclosureFocus(logs, !!previousFilters);
   const viewportRef = useRef<HTMLDivElement>(null);
   const armedRef = useRef<ArmedAnchors | null>(null);
 
@@ -180,7 +199,15 @@ export function LogList({
           viewportRef={viewportRef}
           onViewportScroll={(event) => handleScroll(event.currentTarget)}
         >
-          <div className="px-2 py-1">
+          <div
+            role="group"
+            aria-label="Logs"
+            ref={container}
+            tabIndex={-1}
+            onFocus={onFocus}
+            onKeyDown={onKeyDown}
+            className="px-2 py-1"
+          >
             {!logs.length ? (
               <div role="status" className="p-6 font-mono text-ls-fg-faint">
                 {seeded
@@ -190,7 +217,17 @@ export function LogList({
                     : 'Loading logs…'}
               </div>
             ) : (
-              logs.map((log) => <LogEntry key={log.id} log={log} />)
+              logs.map((log) => {
+                const tabbable = log.id === tabStop;
+                return (
+                  <LogEntry
+                    key={log.id}
+                    log={log}
+                    tabbable={tabbable}
+                    disclosureRef={tabbable ? activeDisclosureRef : undefined}
+                  />
+                );
+              })
             )}
           </div>
         </ScrollArea>
