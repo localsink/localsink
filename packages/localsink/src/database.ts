@@ -22,6 +22,7 @@ import {
   encodeCursor,
   logsQuerySchema,
 } from '@localsink/contract';
+import { encodeIdCursor } from '@localsink/contract/wire';
 
 import { DEFAULT_DB_FILE_NAME } from './config.ts';
 import { logsTable } from './db/schema.ts';
@@ -63,7 +64,9 @@ export function makeDatabase(db: DrizzleClient) {
     const ordering =
       filter.after_id !== undefined
         ? [asc(logsTable.id)]
-        : [desc(logsTable.timestamp), desc(logsTable.id)];
+        : filter.order === 'id'
+          ? [desc(logsTable.id)]
+          : [desc(logsTable.timestamp), desc(logsTable.id)];
 
     // Factored so `q` can be retried with a fallback MATCH form (undefined = none).
     const runWith = async (
@@ -98,13 +101,15 @@ export function makeDatabase(db: DrizzleClient) {
           ? gt(logsTable.id, filter.after_id)
           : undefined,
         cursor !== undefined
-          ? or(
-              lt(logsTable.timestamp, cursor.timestamp),
-              and(
-                eq(logsTable.timestamp, cursor.timestamp),
-                lt(logsTable.id, cursor.id),
-              ),
-            )
+          ? filter.order === 'id'
+            ? lt(logsTable.id, cursor.id)
+            : or(
+                lt(logsTable.timestamp, cursor.timestamp),
+                and(
+                  eq(logsTable.timestamp, cursor.timestamp),
+                  lt(logsTable.id, cursor.id),
+                ),
+              )
           : undefined,
       ].filter((c): c is NonNullable<typeof c> => c !== undefined);
 
@@ -147,7 +152,9 @@ export function makeDatabase(db: DrizzleClient) {
     // after_id mode: client derives the next watermark from data.at(-1).id
     const next_cursor =
       filter.after_id === undefined && hasNextPage && last !== undefined
-        ? encodeCursor(last)
+        ? filter.order === 'id'
+          ? encodeIdCursor(last.id)
+          : encodeCursor(last)
         : null;
     return { data, next_cursor, has_more: hasNextPage };
   }

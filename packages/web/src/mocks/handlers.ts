@@ -6,8 +6,12 @@ import type {
   LogPage,
   LogRow,
 } from '@localsink/contract';
-import { decodeCursor, encodeCursor } from '@localsink/contract';
 import { sampleLogs } from '@localsink/contract/fixtures';
+import {
+  decodeCursor,
+  encodeCursor,
+  encodeIdCursor,
+} from '@localsink/contract/wire';
 
 const DEFAULT_LIMIT = 50;
 
@@ -96,18 +100,20 @@ export const handlers = [
     }
 
     // Newest first (timestamp DESC, id DESC), matching the real default order.
-    const filtered = applyFilters(params).toSorted(
-      (a, b) => b.timestamp - a.timestamp || b.id - a.id,
+    const byId = params.get('order') === 'id';
+    const filtered = applyFilters(params).toSorted((a, b) =>
+      byId ? b.id - a.id : b.timestamp - a.timestamp || b.id - a.id,
     );
 
     let start = 0;
     const cursorParam = params.get('cursor');
     if (cursorParam !== null) {
       const cursor = decodeCursor(cursorParam);
-      const index = filtered.findIndex(
-        (log) =>
-          log.timestamp < cursor.timestamp ||
-          (log.timestamp === cursor.timestamp && log.id < cursor.id),
+      const index = filtered.findIndex((log) =>
+        byId
+          ? log.id < cursor.id
+          : log.timestamp < cursor.timestamp ||
+            (log.timestamp === cursor.timestamp && log.id < cursor.id),
       );
       start = index < 0 ? filtered.length : index;
     }
@@ -121,7 +127,12 @@ export const handlers = [
 
     const page: LogPage = {
       data,
-      next_cursor: hasMore && last ? encodeCursor(last) : null,
+      next_cursor:
+        hasMore && last
+          ? byId
+            ? encodeIdCursor(last.id)
+            : encodeCursor(last)
+          : null,
       has_more: hasMore,
     };
     return HttpResponse.json(page);

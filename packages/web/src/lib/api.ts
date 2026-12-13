@@ -4,11 +4,13 @@ import type {
   LogMeta,
   LogPage,
 } from '@localsink/contract';
+import { decodeCursor, encodeIdCursor } from '@localsink/contract/wire';
 
 export type LogQuery = {
   service_name?: string[];
   level?: string[];
   q?: string;
+  order?: 'id';
   limit?: number;
   cursor?: string;
   after_id?: number;
@@ -22,6 +24,7 @@ function buildQuery(query: LogQuery): string {
   for (const level of query.level ?? []) {
     params.append('level', level);
   }
+  if (query.order) params.set('order', query.order);
   if (query.q) params.set('q', query.q);
   if (query.limit !== undefined) params.set('limit', String(query.limit));
   if (query.cursor) params.set('cursor', query.cursor);
@@ -64,16 +67,36 @@ export async function fetchLogs(
     throw new Error('Invalid log page');
   }
   // A malformed page must never stall a drain or introduce duplicate keys.
-  let previous = query.after_id;
+  let previous =
+    query.after_id ??
+    (query.order === 'id' && query.cursor
+      ? decodeCursor(query.cursor).id
+      : undefined);
   for (const row of page.data) {
     if (
       !Number.isSafeInteger(row.id) ||
       row.id <= 0 ||
-      (previous !== undefined && row.id <= previous)
+      (previous !== undefined &&
+        (query.after_id !== undefined
+          ? row.id <= previous
+          : row.id >= previous))
     ) {
       throw new Error('Invalid log order');
     }
-    if (query.after_id !== undefined) previous = row.id;
+    if (query.order === 'id' || query.after_id !== undefined) previous = row.id;
+  }
+  // Only backward pages can have a cursor. Forward polling continues
+  // from the last delivered ID even on a truncated page.
+  const last = page.data.at(-1);
+  if (query.after_id !== undefined || !page.has_more) {
+    if (page.next_cursor !== null) throw new Error('Unexpected log cursor');
+  } else if (
+    !page.next_cursor ||
+    (query.order === 'id' &&
+      last &&
+      page.next_cursor !== encodeIdCursor(last.id))
+  ) {
+    throw new Error('Invalid log cursor');
   }
   return page;
 }

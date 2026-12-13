@@ -49,6 +49,28 @@ const minimalPayload = {
 };
 
 describe('GET /api/logs', () => {
+  it('pages by arrival across negative timestamps and sparse matches', async () => {
+    const { app, db } = await createTestApp();
+    for (const [timestamp, service_name] of [
+      [-2, 'api'],
+      [5, 'other'],
+      [-1, 'api'],
+    ] as const)
+      await db.createLog({ ...minimalPayload, timestamp, service_name });
+    const url = '/api/logs?order=id&limit=1&service_name=api';
+    const first = logPageSchema.parse(await (await app.request(url)).json());
+    expect(first.next_cursor).toBe('0:3');
+    const older = logPageSchema.parse(
+      await (await app.request(url + '&cursor=0:3')).json(),
+    );
+    expect(older.data.map((row) => row.id)).toEqual([1]);
+    const newer = logPageSchema.parse(
+      await (await app.request(url + '&after_id=1')).json(),
+    );
+    expect(newer.data.map((row) => row.id)).toEqual([3]);
+    expect((await app.request('/api/logs?order=bogus')).status).toBe(400);
+  });
+
   it('returns 200 with envelope when no logs exist', async () => {
     const { app } = await createTestApp();
     const res = await app.request('/api/logs');

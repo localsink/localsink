@@ -165,3 +165,35 @@ test('rejects non-objects, invalid JSON and HTTP failures', async () => {
     await expect(api.fetchLogs()).rejects.toThrow(error);
   }
 });
+
+test.each([null, 'bad', '0:11', '100:10'])(
+  'rejects a truncated ID page with cursor %s',
+  async (next_cursor) => {
+    worker.use(
+      http.get('/api/logs', () =>
+        HttpResponse.json({ data: [{ id: 10 }], has_more: true, next_cursor }),
+      ),
+    );
+    await expect(api.fetchLogs({ order: 'id' })).rejects.toThrow(
+      'Invalid log cursor',
+    );
+  },
+);
+
+test('truncated forward pages have no cursor and must advance within the page', async () => {
+  const result = await fetchLogs({ after_id: 0, limit: 1, order: 'id' });
+  expect(result.has_more).toBe(true);
+  expect(result.next_cursor).toBeNull();
+  worker.use(
+    http.get('/api/logs', () =>
+      HttpResponse.json({
+        data: [{ id: 10 }, { id: 10 }],
+        has_more: true,
+        next_cursor: null,
+      }),
+    ),
+  );
+  await expect(api.fetchLogs({ after_id: 1 })).rejects.toThrow(
+    'Invalid log order',
+  );
+});

@@ -6,6 +6,11 @@ export function encodeCursor(row: { timestamp: number; id: number }): string {
   return `${String(row.timestamp)}:${String(row.id)}`;
 }
 
+// Keep the opaque cursor shape even when the query ignores timestamps.
+export function encodeIdCursor(id: number): string {
+  return encodeCursor({ timestamp: 0, id });
+}
+
 export function decodeCursor(cursor: string): {
   timestamp: number;
   id: number;

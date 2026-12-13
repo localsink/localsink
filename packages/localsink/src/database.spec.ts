@@ -795,3 +795,27 @@ describe('makeDatabase', () => {
     });
   });
 });
+
+it('paginates by insertion id across late and tied events without changing the default order', async () => {
+  const db = await createDb();
+  for (const timestamp of [300, 100, 200, 200])
+    await db.createLog({ ...minimalLog, timestamp });
+  expect((await db.findLogs({ limit: 4 })).data.map((row) => row.id)).toEqual([
+    1, 4, 3, 2,
+  ]);
+  const seed = await db.findLogs({ order: 'id', limit: 2 });
+  expect(seed.data.map((row) => row.id)).toEqual([4, 3]);
+  if (!seed.next_cursor) throw new Error('missing history cursor');
+  const history = await db.findLogs({
+    order: 'id',
+    limit: 2,
+    cursor: seed.next_cursor,
+  });
+  expect(history.data.map((row) => row.id)).toEqual([2, 1]);
+  await db.createLog({ ...minimalLog, timestamp: 1 });
+  expect(
+    (await db.findLogs({ order: 'id', limit: 2, after_id: 4 })).data.map(
+      (row) => row.id,
+    ),
+  ).toEqual([5]);
+});
