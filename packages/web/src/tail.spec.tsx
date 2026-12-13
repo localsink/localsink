@@ -201,14 +201,23 @@ test('scrolling to the top loads older history pages without jumping', async () 
   );
   if (viewport === null) throw new Error('scroll viewport not found');
 
-  // Hit the top: the next history page prepends…
-  viewport.scrollTop = 0;
+  // Expand the first entry without moving focus. Its height must not
+  // change the position of the reader's anchor during the prepend.
+  const first = viewport.querySelector<HTMLButtonElement>('[data-disclosure]');
+  if (!first) throw new Error('Missing disclosure');
+  first.click();
+  await expect.poll(() => first.getAttribute('aria-expanded')).toBe('true');
+  viewport.scrollTop = 48;
+  const before = first.getBoundingClientRect().top;
   await expect
     .element(screen.getByText(firstOnPageTwo.message), { timeout: 5000 })
     .toBeInTheDocument();
-  // …and scroll compensation pushed the viewport off 0 by the prepended
-  // height, so the reading position held.
-  await expect.poll(() => viewport.scrollTop).toBeGreaterThan(0);
+  // Compensation follows the prepended height.
+  await expect.poll(() => viewport.scrollTop).toBeGreaterThan(48);
+  expect(
+    Math.abs(first.getBoundingClientRect().top - before),
+  ).toBeLessThanOrEqual(1);
+  expect(first.getAttribute('aria-expanded')).toBe('true');
 
   // Keep hitting the top until the beginning of history is in.
   await expect

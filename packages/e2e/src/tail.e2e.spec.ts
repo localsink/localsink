@@ -166,7 +166,7 @@ test('scrolling up while the latest page is in flight protects the reading posit
 }) => {
   await app.goto();
   await app.tailToggle.click();
-  for (let i = 0; i < 1300; i += 1)
+  for (let i = 0; i < 5000; i += 1)
     await backend.db.createLog({
       service_name: 'race',
       level: 'info',
@@ -188,10 +188,25 @@ test('scrolling up while the latest page is in flight protects the reading posit
     const aborted = page.waitForEvent('requestfailed', (req) =>
       latest(new URL(req.url())),
     );
-    await app.logRows.nth(100).scrollIntoViewIfNeeded();
+    const anchor = app.logRows.nth(100);
+    await anchor.scrollIntoViewIfNeeded();
     await aborted;
+    const top = await anchor.evaluate((el) => el.getBoundingClientRect().top);
     release.resolve();
-    await expect(app.jumpPill).toBeVisible();
+    await expect(app.jumpPill).toHaveText('↓ live');
+    const probe = await page.waitForRequest((req) => {
+      const url = new URL(req.url());
+      return (
+        url.pathname === '/api/logs' && url.searchParams.get('limit') === '1'
+      );
+    });
+    expect([...new URL(probe.url()).searchParams.keys()].toSorted()).toEqual([
+      'limit',
+      'order',
+    ]);
+    expect(await anchor.evaluate((el) => el.getBoundingClientRect().top)).toBe(
+      top,
+    );
     expect(await app.logRows.last().getAttribute('data-log-id')).toBe(last);
   } finally {
     release.resolve();

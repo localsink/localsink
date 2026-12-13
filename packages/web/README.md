@@ -47,14 +47,6 @@ a full window of work, it requests the newest page. Older rows remain
 available by scrolling up. The reducer in `src/lib/tail-state.ts` owns window
 transitions and the hook owns request lifetimes.
 
-## Browser contract
-
-The CLI bundles this UI with its matching server. The API client trusts that
-versioned contract, checks HTTP failures and pagination invariants, and leaves
-full schema checks to tests. Keep production value imports confined to
-`@localsink/contract/wire`. The Vite build checks browser chunks for Zod and
-dynamic function construction.
-
 ### Revealing pending logs
 
 Clicking the count or scrolling to the bottom reveals up to 150 received rows
@@ -68,3 +60,28 @@ through layout effects took 257 ms, including 225 ms of style and layout.
 React rendering took 79 ms. A transition cannot split the commit, so the
 viewer publishes separate batches. This favors time to first update and
 responsiveness over time to the final row.
+
+See [viewer measurements](PERFORMANCE.md) for the workload, raw samples and
+trade-offs behind the publication limit.
+
+## Search and keyboard navigation
+
+Search updates the current URL after 250 ms. Facet clicks create history
+entries and preserve pending text. Back and Forward restore the query in
+the destination URL. During a filter change the previous results are
+labeled and unavailable for interaction until a new snapshot arrives.
+A failed replacement clears them and offers a retry.
+
+Tab enters the list at one disclosure, initially the newest row. Use Up,
+Down, Home and End to move within the mounted window. Enter and Space
+toggle details. An expanded entry retains its state while its ID stays
+mounted. Evicting a focused row transfers focus to the nearest retained
+entry without moving the viewport.
+
+## Browser contract
+
+The CLI bundles this UI with its matching server. The API client trusts that
+versioned contract, checks HTTP failures and pagination invariants, and leaves
+full schema checks to tests. Keep production value imports confined to
+`@localsink/contract/wire`. The Vite build checks browser chunks for Zod and
+dynamic function construction.
