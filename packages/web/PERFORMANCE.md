@@ -13,9 +13,11 @@ update arrived in about 59 ms. Seeing the last ID took about 694 ms, up from
 285 ms. Each batch requires another commit and scroll adjustment. A user
 can now stop the reveal partway through, including when disconnected.
 
-The baseline was the audited viewer at `f165ba9`. Both production JS bundles
-ran with the same final stylesheet and local backend. In the first pass the
-baseline ran first. The second pass reversed the order. Each run used nested
+The baseline was the pre-batching viewer. It already memoized log entries
+and limited live updates to 150 rows, but returning to the bottom published
+all pending rows in a single commit. Both production JS bundles ran with
+the same final stylesheet and local backend. The first pass started with
+the baseline. The second pass reversed the order. Each run used nested
 attributes, decreasing timestamps and an excluded service every 31st write.
 The database supplied the expected matching IDs. The 1,000-row window was
 refilled after fast-forward before each reveal.
@@ -112,11 +114,11 @@ They provide a short-run trend and cannot rule out a slow leak.
 ## Packaging and scope
 
 Formatting, type checking, lint, build and whitespace checks passed.
-The final test run passed 445 unit and browser tests, 17 integration tests
-and 28 Chromium end-to-end tests.
+The post-review run passed 450 unit and browser tests, 17 integration tests
+and 30 Chromium end-to-end tests.
 
-The packed CLI’s browser JavaScript measured 597,243 bytes raw and 193,167
-bytes gzipped. The original main build measured 218,053 bytes gzipped.
+After review, the packed CLI’s browser JavaScript measured 597,757 bytes raw
+and 193,249 bytes gzipped. The original main build measured 218,053 bytes gzipped.
 The audited baseline was already free of Zod and measured 191,877 bytes
 gzipped. The build checked every browser chunk for Zod modules and known
 dynamic code forms. A separate local tarball check covered the emitted JS
