@@ -54,3 +54,17 @@ versioned contract, checks HTTP failures and pagination invariants, and leaves
 full schema checks to tests. Keep production value imports confined to
 `@localsink/contract/wire`. The Vite build checks browser chunks for Zod and
 dynamic function construction.
+
+### Revealing pending logs
+
+Clicking the count or scrolling to the bottom reveals up to 150 received rows
+per task. Pause or scroll up to interrupt. A paused reader can reveal the
+remainder without a network request. Resume drains a pinned queue before
+polling again. The [production workload](../e2e/README.md#viewer-benchmark)
+compares these operations independently of the test suite.
+
+A Chromium trace of a full window showed that committing the 1,000 new rows
+through layout effects took 257 ms, including 225 ms of style and layout.
+React rendering took 79 ms. A transition cannot split the commit, so the
+viewer publishes separate batches. This favors time to first update and
+responsiveness over time to the final row.

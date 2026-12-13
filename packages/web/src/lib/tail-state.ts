@@ -19,7 +19,13 @@ export type Direction = 'older' | 'newer';
 
 // Each request is also its generation token. The reducer ignores responses
 // superseded by pause, filter changes, a manual retry or a window transition.
-type Poll = { delay: number; drained: number; buffered?: LogPage };
+type Poll = {
+  kind: 'poll';
+  delay: number;
+  drained: number;
+  buffered?: LogPage;
+};
+type Flush = { kind: 'flush'; buffered?: never };
 type HistoryRequest = { direction: Direction; query: LogQuery };
 export type TailState = {
   filters: Filters;
@@ -31,12 +37,13 @@ export type TailState = {
   pinned: boolean;
   paused: boolean;
   failures: number;
-  poll: Poll | null;
+  poll: Poll | Flush | null;
   history: HistoryRequest | null;
 };
 
 type Action =
   | { type: 'reset'; filters: Filters }
+  | { type: 'flush'; request: Flush }
   | { type: 'polled'; request: Poll; page: LogPage }
   | { type: 'failed'; request: Poll }
   | { type: 'load'; direction: Direction }
@@ -45,7 +52,7 @@ type Action =
   | { type: 'toggle' | 'retry' | 'jump' };
 
 function schedule(delay = 0, drained = 0): Poll {
-  return { delay, drained };
+  return { kind: 'poll', delay, drained };
 }
 
 export function initialTail(filters: Filters, paused = false): TailState {
@@ -70,14 +77,15 @@ export function pollQuery(state: TailState): LogQuery {
   if (state.detached) return { order: 'id', limit: 1 };
   const query: LogQuery = { ...state.filters, order: 'id' };
   if (!state.seeded) return query;
-  if (state.poll && state.poll.drained >= MAX_ROWS && state.pinned) {
+  const drained = state.poll?.kind === 'poll' ? state.poll.drained : 0;
+  if (drained >= MAX_ROWS && state.pinned && !state.pending.length) {
     // More than an entire window behind. A fresh cursor preserves access
     // to every skipped row without walking an unbounded backlog.
     return { ...query, limit: LIVE_LIMIT };
   }
   return {
     ...query,
-    limit: state.poll?.drained ? CATCH_UP_LIMIT : LIVE_LIMIT,
+    limit: drained ? CATCH_UP_LIMIT : LIVE_LIMIT,
     after_id: state.pending.at(-1)?.id ?? state.rows.at(-1)?.id ?? 0,
   };
 }
@@ -96,11 +104,32 @@ function append(state: TailState, data: LogRow[]): TailState {
   };
 }
 
-function pin(state: TailState): TailState {
+// A pinned window can still have pending rows between commits. Replacing
+// the work token also cancels any unread page. A new poll will fetch its
+// suffix from the last ID actually accepted into the window.
+function reveal(state: TailState): TailState {
+  const pending = state.pending.slice(LIVE_LIMIT);
   return append(
-    { ...state, pinned: true, pending: [], history: null },
-    state.pending,
+    {
+      ...state,
+      pinned: true,
+      history: null,
+      pending,
+      poll: pending.length
+        ? { kind: 'flush' }
+        : state.paused
+          ? null
+          : schedule(),
+    },
+    state.pending.slice(0, LIVE_LIMIT),
   );
+}
+
+function pin(state: TailState): TailState {
+  if (state.poll?.kind === 'flush') return state;
+  return state.pending.length
+    ? reveal(state)
+    : { ...state, pinned: true, history: null };
 }
 
 function detach(state: TailState): TailState {
@@ -114,13 +143,17 @@ function detach(state: TailState): TailState {
 }
 
 function receive(state: TailState, page: LogPage, request: Poll): TailState {
-  const next = {
+  const next: TailState = {
     ...state,
     failures: 0,
     poll: state.paused ? null : schedule(POLL_MS),
   };
   if (state.detached) return next;
-  if (!state.seeded || (request.drained >= MAX_ROWS && !request.buffered))
+  const canAppend = state.pinned && !state.pending.length;
+  if (
+    !state.seeded ||
+    (canAppend && request.drained >= MAX_ROWS && !request.buffered)
+  )
     return {
       ...next,
       seeded: true,
@@ -131,10 +164,15 @@ function receive(state: TailState, page: LogPage, request: Poll): TailState {
   // During catch-up, one HTTP page can feed several bounded commits.
   // A pause may discard the unread suffix: the cursor only includes
   // delivered or pending rows, so resume will fetch the suffix again.
-  if (state.pinned && !state.paused && page.data.length > LIVE_LIMIT) {
+  if (canAppend && !state.paused && page.data.length > LIVE_LIMIT) {
     const batch = page.data.slice(0, LIVE_LIMIT);
     const buffered = { ...page, data: page.data.slice(LIVE_LIMIT) };
-    next.poll = { delay: 0, drained: request.drained + batch.length, buffered };
+    next.poll = {
+      kind: 'poll',
+      delay: 0,
+      drained: request.drained + batch.length,
+      buffered,
+    };
     return append(next, batch);
   }
 
@@ -144,7 +182,7 @@ function receive(state: TailState, page: LogPage, request: Poll): TailState {
     // below, so only pinned requests may schedule a fast-forward.
     next.poll = schedule(0, drained);
   }
-  if (state.pinned) return append(next, page.data);
+  if (canAppend) return append(next, page.data);
   if (
     state.pending.length + page.data.length > MAX_ROWS ||
     (page.has_more && drained >= MAX_ROWS)
@@ -157,13 +195,20 @@ export function tailReducer(state: TailState, action: Action): TailState {
   switch (action.type) {
     case 'reset':
       return initialTail(action.filters, state.paused);
+    case 'flush':
+      return action.request === state.poll ? reveal(state) : state;
     case 'toggle':
-      return {
-        ...state,
-        paused: !state.paused,
-        poll: state.paused ? schedule() : state.seeded ? null : state.poll,
-      };
+      if (!state.paused)
+        return {
+          ...state,
+          paused: true,
+          poll: state.seeded ? null : state.poll,
+        };
+      if (state.pinned && state.pending.length)
+        return pin({ ...state, paused: false });
+      return { ...state, paused: false, poll: schedule() };
     case 'retry':
+      if (state.pinned && state.pending.length) return state;
       return { ...state, poll: schedule() };
     case 'failed':
       if (state.poll !== action.request) return state;
@@ -184,8 +229,11 @@ export function tailReducer(state: TailState, action: Action): TailState {
         ...state,
         pinned: false,
         poll:
-          state.poll && state.poll.drained >= MAX_ROWS
-            ? schedule()
+          state.poll?.kind === 'flush' ||
+          (state.poll && state.poll.drained >= MAX_ROWS)
+            ? state.paused
+              ? null
+              : schedule()
             : state.poll,
       };
     case 'jump':
