@@ -7,9 +7,7 @@ function StackLines({ stack }: { stack: string }) {
     <div
       // Stack lines have no stable id; index + text keeps keys unique.
       key={`${String(index)}:${line}`}
-      className={
-        index === 0 ? 'text-[var(--ls-error)]' : 'pl-[14px] text-ls-fg-faint'
-      }
+      className={index === 0 ? 'text-ls-error' : 'pl-[14px] text-ls-fg-faint'}
     >
       {line}
     </div>
@@ -37,7 +35,7 @@ export function DetailBody({ log }: DetailBodyProps) {
     <>
       {stack !== undefined ? <StackLines stack={stack} /> : null}
       {errorLine !== null ? (
-        <div className="text-[var(--ls-error)]">{errorLine}</div>
+        <div className="text-ls-error">{errorLine}</div>
       ) : null}
       {attrs.length > 0 ? (
         <div

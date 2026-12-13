@@ -122,6 +122,8 @@ test('something that is not a key is caught before it is sent', async () => {
   await expect
     .element(dialog.getByRole('alert'))
     .toHaveTextContent("That doesn't look like a license key.");
+  await dialog.getByLabelText('License key').fill(KEY);
+  await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
   expect(requests).toBe(0);
 });
 
@@ -341,4 +343,18 @@ test('shows the result of a background check as soon as it lands', async () => {
       timeout: 3000,
     })
     .toBeEnabled();
+});
+
+test('a successful check clears an earlier removal error', async () => {
+  worker.use(
+    http.delete('/api/license', () => new HttpResponse(null, { status: 500 })),
+    http.post('/api/license/check', () => HttpResponse.json(licensed)),
+  );
+  const { dialog } = await openDialog(licensed);
+  await dialog
+    .getByRole('button', { name: 'Remove from this computer' })
+    .click();
+  await expect.element(dialog.getByRole('alert')).toBeInTheDocument();
+  await dialog.getByRole('button', { name: 'Check now' }).click();
+  await expect.element(dialog.getByRole('alert')).not.toBeInTheDocument();
 });

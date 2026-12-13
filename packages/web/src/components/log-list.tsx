@@ -236,7 +236,7 @@ export function LogList({
         <button
           type="button"
           onClick={onJumpToLive}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 cursor-pointer rounded-full bg-primary px-3.5 py-1 font-mono text-[11.5px] font-semibold text-primary-foreground shadow-md transition-[filter] hover:brightness-110"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring rounded-full bg-primary px-3.5 py-1 font-mono text-[11.5px] font-semibold text-primary-foreground shadow-md transition-[filter] hover:brightness-110"
         >
           {/* Detached: no honest count exists (arrivals aren't buffered),
               so the pill is just the way back to the live edge. */}

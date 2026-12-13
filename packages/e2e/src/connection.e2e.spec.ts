@@ -38,3 +38,29 @@ test('reconnecting: an intermittent blip recovers without going offline', async 
   await app.expectState('connected', { timeout: 8_000 });
   await expect(app.connectionBanner).toHaveCount(0);
 });
+
+test('received rows can be revealed and paused without a connection', async ({
+  app,
+  backend,
+}) => {
+  await app.page.setViewportSize({ width: 1100, height: 400 });
+  await app.goto();
+  await app.logRows.first().scrollIntoViewIfNeeded();
+  for (let i = 0; i < 310; i++)
+    await backend.db.createLog({
+      service_name: 'buffer',
+      level: 'info',
+      timestamp: 1,
+      message: 'offline ' + String(i),
+    });
+  await expect(app.jumpPill).toContainText('310 new');
+  await app.goOffline();
+  await expect(app.connectionBanner).toBeVisible();
+  await app.tailToggle.click();
+  await app.jumpPill.click();
+  await expect(app.logRows.last()).toContainText('offline 309');
+  await expect(app.connectionBanner).toContainText('tail paused');
+  await app.goOnline();
+  await app.tailToggle.click();
+  await app.expectState('connected');
+});

@@ -1,4 +1,4 @@
-import { cn } from '../lib/utils.ts';
+import { cn } from '@/lib/utils.ts';
 
 // EditionGlyph SVGs reused verbatim from the design handoff (option-refined.jsx,
 // sanctioned reuse); only the knockout stroke token is retargeted to --ls-bg-2.
@@ -13,7 +13,7 @@ function EditionGlyph({ licensed }: { licensed: boolean }) {
         stroke="currentColor"
         strokeWidth={1.8}
         strokeLinejoin="round"
-        className="text-[var(--ls-accent)]"
+        className="text-ls-accent"
       >
         <path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" />
         <path
@@ -51,7 +51,7 @@ function EditionGlyph({ licensed }: { licensed: boolean }) {
 
 type Edition = 'community' | 'licensed';
 
-// Edition marker (refined.css .r-edition). Presentational: LicenseDialog
+// Edition marker. Presentational: LicenseDialog
 // supplies the edition from /api/license and makes it the dialog's trigger.
 export function EditionBadge({ edition = 'community' }: { edition?: Edition }) {
   const licensed = edition === 'licensed';
@@ -63,7 +63,7 @@ export function EditionBadge({ edition = 'community' }: { edition?: Edition }) {
         'flex flex-none items-center gap-[7px] font-mono text-[11px] tracking-[0.03em] whitespace-nowrap select-none',
         licensed
           ? 'text-[color-mix(in_oklch,var(--ls-accent),var(--ls-fg)_22%)]'
-          : 'text-[var(--ls-fg-faint)]',
+          : 'text-ls-fg-faint',
       )}
     >
       <EditionGlyph licensed={licensed} />

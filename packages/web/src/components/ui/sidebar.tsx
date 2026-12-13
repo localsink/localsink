@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip.tsx';
 import { useIsMobile } from '@/hooks/use-mobile.ts';
+import type { StyleVars } from '@/lib/utils.ts';
 import { cn } from '@/lib/utils.ts';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
@@ -29,11 +30,6 @@ const SIDEBAR_WIDTH = '16rem';
 const SIDEBAR_WIDTH_MOBILE = '18rem';
 const SIDEBAR_WIDTH_ICON = '3rem';
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b';
-
-// Style objects that carry CSS custom properties (--sidebar-width etc.).
-// React.CSSProperties has no index for `--*`, so we widen with it here rather
-// than asserting to a narrower type.
-type StyleWithVars = React.CSSProperties & Record<`--${string}`, string>;
 
 type SidebarContextProps = {
   state: 'expanded' | 'collapsed';
@@ -194,7 +190,7 @@ function Sidebar({
           style={
             {
               '--sidebar-width': SIDEBAR_WIDTH_MOBILE,
-            } as StyleWithVars
+            } as StyleVars
           }
           side={side}
         >
@@ -631,7 +627,7 @@ function SidebarMenuSkeleton({
         style={
           {
             '--skeleton-width': width,
-          } as StyleWithVars
+          } as StyleVars
         }
       />
     </div>

@@ -61,8 +61,8 @@ function FacetCheck({ active, spacer }: { active: boolean; spacer?: boolean }) {
       className={cn(
         'flex size-[14px] shrink-0 items-center justify-center rounded-[4px] border-[1.5px] transition-colors',
         active
-          ? 'border-[var(--ls-accent)] bg-[var(--ls-accent)] text-ls-bg-2'
-          : 'border-[var(--ls-border)]',
+          ? 'border-ls-accent bg-ls-accent text-ls-bg-2'
+          : 'border-ls-border',
       )}
     >
       {active ? <CheckIcon strokeWidth={3} className="size-2.5" /> : null}
@@ -90,13 +90,13 @@ function FacetRow({
       type="button"
       aria-pressed={active}
       className={cn(
-        'relative mb-[2px] w-full flex cursor-pointer items-center gap-[9px] overflow-hidden rounded-[8px] px-[10px] py-[7px] text-[13px]',
+        'relative focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring mb-[2px] w-full flex cursor-pointer items-center gap-[9px] overflow-hidden rounded-[8px] px-[10px] py-[7px] text-[13px]',
         active ? 'text-ls-fg' : 'text-ls-fg-dim hover:text-ls-fg',
       )}
       onClick={onClick}
     >
       {active ? (
-        <span className="absolute top-[6px] bottom-[6px] left-0 w-[2px] rounded-[2px] bg-[var(--ls-accent)]" />
+        <span className="absolute top-[6px] bottom-[6px] left-0 w-[2px] rounded-[2px] bg-ls-accent" />
       ) : null}
       <FacetCheck active={active} spacer={spacer} />
       <span
@@ -128,8 +128,8 @@ function FacetGroup({
 }) {
   const severity = name === 'level';
   return (
-    <div>
-      <span className="block px-[6px] pt-[14px] pb-[8px] text-[10.5px] tracking-[0.14em] text-ls-fg-faint uppercase">
+    <div role="group" aria-label={severity ? 'Severity' : 'Service'}>
+      <span className="block font-mono px-[6px] pt-[14px] pb-[8px] text-[10.5px] tracking-[0.14em] text-ls-fg-faint uppercase">
         {severity ? 'Severity' : 'Service'}
       </span>
       <FacetRow
@@ -214,14 +214,13 @@ export function AppSidebar({
       <SidebarFooter className="p-0">
         <button
           type="button"
-          disabled={!connected}
           aria-pressed={!paused}
           title="Toggle live tail"
           onClick={onToggleTail}
           data-testid="tail-toggle"
           className={cn(
             'flex w-full flex-row items-center gap-[9px] border-t border-ls-border-soft px-[18px] py-[13px] font-mono text-[12px] text-ls-fg-dim',
-            connected && 'cursor-pointer hover:bg-ls-bg-hover',
+            'cursor-pointer hover:bg-ls-bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           )}
         >
           <span className="text-ls-fg-faint">live tail</span>

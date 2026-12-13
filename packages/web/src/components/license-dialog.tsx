@@ -11,6 +11,12 @@ import {
 import { Input } from '@/components/ui/input.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
 import {
+  activateLicense,
+  checkLicense,
+  fetchLicense,
+  removeLicense,
+} from '@/lib/api.ts';
+import {
   useIsMutating,
   useMutation,
   useQuery,
@@ -22,13 +28,6 @@ import type { SubmitEvent } from 'react';
 import type { LicenseActivation, LicenseStatus } from '@localsink/contract';
 import { normalizeLicenseKey } from '@localsink/contract/wire';
 
-import {
-  activateLicense,
-  checkLicense,
-  fetchLicense,
-  removeLicense,
-} from '../lib/api.ts';
-
 // A local read of state the server already holds — it never makes the server
 // contact the licensing service, so it can poll freely. An expiry shows up
 // within a minute without the page reloading.
@@ -39,7 +38,7 @@ const PRODUCTION_LICENSING_HOST = 'licensing.localsink.io';
 const PRICING_URL = 'https://localsink.io/pricing';
 const BILLING_URL = 'https://paddle.net';
 
-const LICENSE_KEY = ['license'];
+const LICENSE_QUERY_KEY = ['license'];
 // Shared by activation, check and removal, so each waits for the others.
 const LICENSE_MUTATION = ['license'];
 
@@ -96,8 +95,8 @@ function Note({
       role={tone === 'warn' ? 'status' : undefined}
       className={
         tone === 'warn'
-          ? 'rounded-[7px] bg-[var(--ls-warn-bg)] px-3 py-2 text-[var(--ls-fg)]'
-          : 'text-[var(--ls-fg-dim)]'
+          ? 'rounded-[7px] bg-ls-warn-bg px-3 py-2 text-ls-fg'
+          : 'text-ls-fg-dim'
       }
     >
       {children}
@@ -123,7 +122,7 @@ function KeyForm({
     mutationKey: LICENSE_MUTATION,
     mutationFn: activateLicense,
     onSuccess: (result) => {
-      queryClient.setQueryData(LICENSE_KEY, result.status);
+      queryClient.setQueryData(LICENSE_QUERY_KEY, result.status);
       const message = describeActivation(result);
       setError(message);
       if (message === null) {
@@ -138,18 +137,18 @@ function KeyForm({
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const normalized = normalizeLicenseKey(key);
-    if (normalized === null) {
+    const parsed = normalizeLicenseKey(key);
+    if (parsed === null) {
       setError("That doesn't look like a license key.");
       return;
     }
     setError(null);
-    activation.mutate(normalized);
+    activation.mutate(parsed);
   };
 
   return (
     <form onSubmit={submit} className="grid gap-2">
-      <label htmlFor={inputId} className="text-[var(--ls-fg-dim)]">
+      <label htmlFor={inputId} className="text-ls-fg-dim">
         {replacing ? 'New license key' : 'License key'}
       </label>
       <div className="flex gap-2">
@@ -161,6 +160,7 @@ function KeyForm({
           placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
           value={key}
           onChange={(event) => {
+            setError(null);
             setKey(event.target.value);
           }}
           aria-invalid={error === null ? undefined : true}
@@ -175,7 +175,7 @@ function KeyForm({
         </Button>
       </div>
       {error === null ? null : (
-        <p role="alert" className="text-[var(--ls-error)]">
+        <p role="alert" className="text-ls-error">
           {error}
         </p>
       )}
@@ -192,14 +192,14 @@ function LicensePanel({ status }: { status: LicenseStatus }) {
     mutationKey: LICENSE_MUTATION,
     mutationFn: checkLicense,
     onSuccess: (next) => {
-      queryClient.setQueryData(LICENSE_KEY, next);
+      queryClient.setQueryData(LICENSE_QUERY_KEY, next);
     },
   });
   const removal = useMutation({
     mutationKey: LICENSE_MUTATION,
     mutationFn: removeLicense,
     onSuccess: (next) => {
-      queryClient.setQueryData(LICENSE_KEY, next);
+      queryClient.setQueryData(LICENSE_QUERY_KEY, next);
       setReplacing(false);
     },
   });
@@ -226,23 +226,23 @@ function LicensePanel({ status }: { status: LicenseStatus }) {
 
       {licensed ? (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt className="text-[var(--ls-fg-faint)]">Licensed to</dt>
+          <dt className="text-ls-fg-faint">Licensed to</dt>
           <dd>{status.customer}</dd>
-          <dt className="text-[var(--ls-fg-faint)]">Seats</dt>
+          <dt className="text-ls-fg-faint">Seats</dt>
           <dd>{status.seats}</dd>
           {status.expires_at === null ? null : (
             <>
-              <dt className="text-[var(--ls-fg-faint)]">Valid through</dt>
+              <dt className="text-ls-fg-faint">Valid through</dt>
               <dd>{formatDate(status.expires_at)}</dd>
             </>
           )}
           {status.checked_at === null ? null : (
             <>
-              <dt className="text-[var(--ls-fg-faint)]">Last checked</dt>
+              <dt className="text-ls-fg-faint">Last checked</dt>
               <dd>{formatDate(status.checked_at)}</dd>
             </>
           )}
-          <dt className="text-[var(--ls-fg-faint)]">Key</dt>
+          <dt className="text-ls-fg-faint">Key</dt>
           <dd>•••• {status.key_hint}</dd>
         </dl>
       ) : null}
@@ -267,6 +267,8 @@ function LicensePanel({ status }: { status: LicenseStatus }) {
           replacing={status.source === 'file'}
           busy={busy}
           onDone={() => {
+            check.reset();
+            removal.reset();
             setReplacing(false);
           }}
         />
@@ -279,6 +281,7 @@ function LicensePanel({ status }: { status: LicenseStatus }) {
             size="sm"
             disabled={busy}
             onClick={() => {
+              removal.reset();
               check.mutate();
             }}
           >
@@ -301,6 +304,7 @@ function LicensePanel({ status }: { status: LicenseStatus }) {
               size="sm"
               disabled={busy}
               onClick={() => {
+                check.reset();
                 removal.mutate();
               }}
             >
@@ -317,7 +321,7 @@ function LicensePanel({ status }: { status: LicenseStatus }) {
         </Note>
       ) : null}
       {check.isError || removal.isError ? (
-        <p role="alert" className="text-[var(--ls-error)]">
+        <p role="alert" className="text-ls-error">
           Couldn't reach localsink. Try again.
         </p>
       ) : null}
@@ -330,7 +334,7 @@ function LicensePanel({ status }: { status: LicenseStatus }) {
         href={licensed ? BILLING_URL : PRICING_URL}
         target="_blank"
         rel="noreferrer"
-        className="text-[var(--ls-accent)] underline-offset-4 hover:underline"
+        className="text-ls-accent underline-offset-4 hover:underline"
       >
         {licensed ? 'Manage billing →' : 'Buy a commercial license →'}
       </a>
@@ -342,7 +346,7 @@ function LicensePanel({ status }: { status: LicenseStatus }) {
 // where a license key is entered, checked and removed.
 export function LicenseDialog() {
   const license = useQuery({
-    queryKey: LICENSE_KEY,
+    queryKey: LICENSE_QUERY_KEY,
     queryFn: ({ signal }) => fetchLicense(signal),
     retry: false,
     refetchInterval: (query) =>
