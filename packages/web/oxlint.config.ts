@@ -8,6 +8,28 @@ export default defineConfig({
   env: {
     browser: true,
   },
+  overrides: [
+    {
+      files: ['src/**/*.ts', 'src/**/*.tsx'],
+      excludeFiles: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/mocks/**'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              {
+                name: '@localsink/contract',
+                allowTypeImports: true,
+                message:
+                  'Import runtime helpers from @localsink/contract/wire.',
+              },
+            ],
+            patterns: ['zod', 'zod/*'],
+          },
+        ],
+      },
+    },
+  ],
   rules: {
     'react/react-in-jsx-scope': 'off',
     'react/rules-of-hooks': 'error',
