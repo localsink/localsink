@@ -2,18 +2,12 @@ import { DetailBody } from '@/components/detail-body.tsx';
 import { LogRow } from '@/components/log-row.tsx';
 import { ScrollArea } from '@/components/ui/scroll-area.tsx';
 import type { TailView } from '@/hooks/use-log-tail.ts';
+import { levelStyleFor } from '@/lib/levels.ts';
+import { paletteColor } from '@/lib/service-color.ts';
 import type { Direction } from '@/lib/tail-state.ts';
-import { useLayoutEffect, useRef } from 'react';
-import type { CSSProperties } from 'react';
+import { memo, useState, useLayoutEffect, useRef } from 'react';
 
 import type { LogRow as LogRowData } from '@localsink/contract';
-
-import type { LevelStyle } from '../lib/levels.ts';
-
-// CSSProperties widened to carry the --lvlc custom property the detail border
-// reads (refined.css .r-detail).
-type StyleVars = CSSProperties & Record<`--${string}`, string>;
-
 // How close to the bottom edge still counts as "at the bottom". A couple of
 // px absorbs fractional scroll positions; anything larger would swallow a
 // deliberate one-notch scroll up.
@@ -53,12 +47,36 @@ function measureAnchors(
   };
 }
 
+// Expansion belongs to a mounted entry and is released on eviction.
+const LogEntry = memo(function LogEntry({ log }: { log: LogRowData }) {
+  const [open, setOpen] = useState(false);
+  const levelStyle = levelStyleFor(log.level);
+  return (
+    <div data-testid="log-row" data-log-id={log.id}>
+      <LogRow
+        log={log}
+        serviceColor={paletteColor(log.service_name)}
+        levelStyle={levelStyle}
+        open={open}
+        onToggle={() => setOpen((value) => !value)}
+      />
+      {open ? (
+        <div
+          className="mt-[2px] mr-[14px] mb-[10px] ml-[142px] rounded-r-[8px] border-l-2 bg-ls-bg-2 px-[15px] py-[11px] font-mono text-[12.5px] leading-[1.7] whitespace-pre-wrap text-ls-fg-dim"
+          style={{ borderLeftColor: levelStyle.color }}
+        >
+          <div className="mb-[9px] border-b border-ls-border-soft pb-[9px] break-words whitespace-pre-wrap text-ls-fg">
+            {log.message}
+          </div>
+          <DetailBody log={log} />
+        </div>
+      ) : null}
+    </div>
+  );
+});
+
 type LogListProps = {
   view: TailView;
-  colorFor: (service: string) => string;
-  levelStyleFor: (level: string) => LevelStyle;
-  openIds: Set<number>;
-  onToggle: (id: number) => void;
   onPinnedChange: (pinned: boolean) => void;
   onLoad: (direction: Direction) => void;
   onJumpToLive: () => void;
@@ -66,10 +84,6 @@ type LogListProps = {
 
 export function LogList({
   view,
-  colorFor,
-  levelStyleFor,
-  openIds,
-  onToggle,
   onPinnedChange,
   onLoad,
   onJumpToLive,
@@ -137,10 +151,7 @@ export function LogList({
       >
         <div className="px-2 py-1">
           {!logs.length ? (
-            <div
-              role="status"
-              className="p-6 font-mono text-[var(--ls-fg-faint)]"
-            >
+            <div role="status" className="p-6 font-mono text-ls-fg-faint">
               {seeded
                 ? 'no logs match the current filters'
                 : failures
@@ -148,36 +159,7 @@ export function LogList({
                   : 'Loading logs…'}
             </div>
           ) : (
-            logs.map((log) => {
-              const open = openIds.has(log.id);
-              const levelStyle = levelStyleFor(log.level);
-              const detailStyle: StyleVars = { '--lvlc': levelStyle.color };
-              return (
-                // data-log-id doubles as the scroll-anchor handle.
-                <div key={log.id} data-testid="log-row" data-log-id={log.id}>
-                  <LogRow
-                    log={log}
-                    serviceColor={colorFor(log.service_name)}
-                    levelStyle={levelStyle}
-                    open={open}
-                    onToggle={() => {
-                      onToggle(log.id);
-                    }}
-                  />
-                  {open ? (
-                    <div
-                      className="mt-[2px] mr-[14px] mb-[10px] ml-[142px] rounded-r-[8px] border-l-2 border-l-[var(--lvlc,var(--ls-border))] bg-[var(--ls-bg-2)] px-[15px] py-[11px] font-mono text-[12.5px] leading-[1.7] whitespace-pre-wrap text-[var(--ls-fg-dim)]"
-                      style={detailStyle}
-                    >
-                      <div className="mb-[9px] border-b border-[var(--ls-border-soft)] pb-[9px] break-words whitespace-pre-wrap text-[var(--ls-fg)]">
-                        {log.message}
-                      </div>
-                      <DetailBody log={log} />
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })
+            logs.map((log) => <LogEntry key={log.id} log={log} />)
           )}
         </div>
       </ScrollArea>

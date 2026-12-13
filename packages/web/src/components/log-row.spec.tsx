@@ -1,9 +1,9 @@
+import type { LevelStyle } from '@/lib/levels.ts';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import type { LogRow as LogRowData } from '@localsink/contract';
 
-import type { LevelStyle } from '../lib/levels.ts';
 import { LogRow } from './log-row.tsx';
 
 const sample: LogRowData = {

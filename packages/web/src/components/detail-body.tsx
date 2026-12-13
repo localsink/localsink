@@ -1,17 +1,6 @@
+import { formatValue } from '@/lib/attributes.ts';
+
 import type { LogRow } from '@localsink/contract';
-
-// Renders the inner lines of an expanded row; the caller styles the container
-// (border, padding, level accent). Mirrors the prototype's DetailBody but reads
-// the real LogRow shape: error.stack / error fields + attributes, not a
-// pre-baked detail object.
-
-function formatValue(value: unknown): string {
-  if (value === undefined) return 'undefined';
-  if (typeof value === 'string') return `"${value}"`;
-  // JSON.stringify returns undefined for functions/symbols; keep the string
-  // contract intact so an expanded row never renders a bare undefined.
-  return JSON.stringify(value) ?? 'undefined';
-}
 
 function StackLines({ stack }: { stack: string }) {
   return stack.split('\n').map((line, index) => (
@@ -19,9 +8,7 @@ function StackLines({ stack }: { stack: string }) {
       // Stack lines have no stable id; index + text keeps keys unique.
       key={`${String(index)}:${line}`}
       className={
-        index === 0
-          ? 'text-[var(--ls-error)]'
-          : 'pl-[14px] text-[var(--ls-fg-faint)]'
+        index === 0 ? 'text-[var(--ls-error)]' : 'pl-[14px] text-ls-fg-faint'
       }
     >
       {line}
@@ -41,9 +28,7 @@ export function DetailBody({ log }: DetailBodyProps) {
       : null;
 
   if (!log.error && attrs.length === 0) {
-    return (
-      <div className="text-[var(--ls-fg-faint)]">no additional fields</div>
-    );
+    return <div className="text-ls-fg-faint">no additional fields</div>;
   }
 
   const hasErrorBlock = stack !== undefined || errorLine !== null;
@@ -58,14 +43,14 @@ export function DetailBody({ log }: DetailBodyProps) {
         <div
           className={
             hasErrorBlock
-              ? 'mt-2 border-t border-[var(--ls-border-soft)] pt-2'
+              ? 'mt-2 border-t border-ls-border-soft pt-2'
               : undefined
           }
         >
           {attrs.map(([key, value]) => (
             <div key={key}>
-              <span className="text-[var(--ls-fg-faint)]">{key}</span> ={' '}
-              {formatValue(value)}
+              <span className="text-ls-fg-faint">{key}</span> ={' '}
+              {formatValue(value, true)}
             </div>
           ))}
         </div>
