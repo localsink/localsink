@@ -103,3 +103,32 @@ test('focus follows both window trims only when the removed disclosure owns it',
   );
   await expect(app.search).toBeFocused();
 });
+
+test('Back keeps focus in the logs group when a disclosure becomes inert', async ({
+  app,
+}) => {
+  const { page } = app;
+  await app.goto();
+  await app.facet('info').click();
+  await expect(app.rowWithText('charge declined')).toHaveCount(0);
+  await page.locator('[data-disclosure]').last().focus();
+  const logs = page.getByRole('group', { name: 'Logs', exact: true });
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    (url) => url.pathname === '/api/logs' && !url.searchParams.has('after_id'),
+    async (route) => {
+      await release.promise;
+      await route.continue();
+    },
+  );
+  try {
+    await page.goBack();
+    await expect(logs.locator('[aria-busy=true][inert]')).toHaveCount(1);
+    await expect(logs).toBeFocused();
+    await app.search.focus();
+  } finally {
+    release.resolve();
+  }
+  await expect(app.rowWithText('charge declined')).toHaveCount(1);
+  await expect(app.search).toBeFocused();
+});

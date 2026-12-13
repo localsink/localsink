@@ -67,14 +67,21 @@ export function useDisclosureFocus(rows: LogRow[], stale: boolean) {
   useLayoutEffect(() => {
     const id = removed.current;
     removed.current = null;
+    const list = container.current;
+    if (stale) {
+      // Back and Forward can make the focused row inert. Keep keyboard
+      // focus on the stable group without selecting a different result.
+      const focused = document.activeElement;
+      if (focused?.matches(DISCLOSURE) && list?.contains(focused))
+        list.focus({ preventScroll: true });
+      return;
+    }
     if (
       id === null ||
-      stale ||
       document.activeElement !== document.body ||
       rows.some((row) => row.id === id)
     )
       return;
-    const list = container.current;
     const target = list?.querySelector<HTMLButtonElement>(
       'button[data-disclosure][tabindex="0"]',
     );

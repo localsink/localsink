@@ -202,7 +202,13 @@ export function LogList({
   }, [previousFilters, loadingHistory, pinned, logs, detached, onPinnedChange]);
 
   return (
-    <div className="relative min-h-0 flex-1">
+    <div
+      className="relative min-h-0 flex-1"
+      role="group"
+      aria-label="Logs"
+      ref={container}
+      tabIndex={-1}
+    >
       {previousFilters ? <PreviousResults filters={previousFilters} /> : null}
       <div
         className="h-full"
@@ -214,15 +220,7 @@ export function LogList({
           viewportRef={viewportRef}
           onViewportScroll={(event) => handleScroll(event.currentTarget)}
         >
-          <div
-            role="group"
-            aria-label="Logs"
-            ref={container}
-            tabIndex={-1}
-            onFocus={onFocus}
-            onKeyDown={onKeyDown}
-            className="px-2 py-1"
-          >
+          <div onFocus={onFocus} onKeyDown={onKeyDown} className="px-2 py-1">
             {!logs.length ? (
               <div role="status" className="p-6 font-mono text-ls-fg-faint">
                 {seeded
