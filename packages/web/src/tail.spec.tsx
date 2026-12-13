@@ -203,19 +203,21 @@ test('scrolling to the top loads older history pages without jumping', async () 
 
   // Expand the first entry without moving focus. Its height must not
   // change the position of the reader's anchor during the prepend.
-  const first = viewport.querySelector<HTMLButtonElement>('[data-disclosure]');
-  if (!first) throw new Error('Missing disclosure');
+  // The disclosure rotates while expanding. Measure its stationary row.
+  const anchor = viewport.querySelector('[data-log-id]');
+  const first = anchor?.querySelector<HTMLButtonElement>('[data-disclosure]');
+  if (!anchor || !first) throw new Error('Missing disclosure');
   first.click();
   await expect.poll(() => first.getAttribute('aria-expanded')).toBe('true');
   viewport.scrollTop = 48;
-  const before = first.getBoundingClientRect().top;
+  const before = anchor.getBoundingClientRect().top;
   await expect
     .element(screen.getByText(firstOnPageTwo.message), { timeout: 5000 })
     .toBeInTheDocument();
   // Compensation follows the prepended height.
   await expect.poll(() => viewport.scrollTop).toBeGreaterThan(48);
   expect(
-    Math.abs(first.getBoundingClientRect().top - before),
+    Math.abs(anchor.getBoundingClientRect().top - before),
   ).toBeLessThanOrEqual(1);
   expect(first.getAttribute('aria-expanded')).toBe('true');
 
