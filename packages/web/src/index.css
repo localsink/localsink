@@ -7,6 +7,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-ls-fg: var(--ls-fg);
+  --color-ls-fg-faint: var(--ls-fg-faint);
+  --color-ls-fg-dim: var(--ls-fg-dim);
+  --color-ls-bg-2: var(--ls-bg-2);
+  --color-ls-bg-3: var(--ls-bg-3);
+  --color-ls-bg-hover: var(--ls-bg-hover);
+  --color-ls-border-soft: var(--ls-border-soft);
+
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
   --font-mono: 'Geist Mono Variable', monospace;
@@ -19,7 +27,7 @@
   --color-trace: var(--ls-trace);
   --color-accent-ls: var(--ls-accent);
 
-  /* connection status dot — radiating box-shadow ring (refined.css .ls-dot).
+  /* connection status dot — radiating box-shadow ring.
      Fast variant is the reconnecting cadence. */
   --animate-ls-pulse: ls-pulse 2s ease-out infinite;
   --animate-ls-pulse-fast: ls-pulse 1s ease-out infinite;
@@ -80,10 +88,10 @@
 }
 
 /* ============================================================================
-   localsink design tokens (from docs/design_handoff_localsink/globals.tokens.css)
+   localsink design tokens
    :root holds the LIGHT palette + the shadcn semantic bridges + the (theme-
    independent) service colors. `.dark` overrides only the raw --ls-* tokens;
-   because next-themes toggles `.dark` on <html> — the same element as :root —
+   because ThemeProvider toggles `.dark` on <html> — the same element as :root —
    the var() bridges below re-resolve to the dark values automatically.
    ========================================================================== */
 :root {

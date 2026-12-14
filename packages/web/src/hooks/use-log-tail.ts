@@ -32,6 +32,13 @@ export function useLogTail(filters: Filters) {
   const getQuery = useEffectEvent(() => pollQuery(state));
   useEffect(() => {
     if (!visible || !poll) return undefined;
+    if (poll.kind === 'flush') {
+      const timer = window.setTimeout(
+        () => dispatch({ type: 'flush', request: poll }),
+        0,
+      );
+      return () => window.clearTimeout(timer);
+    }
     const controller = new AbortController();
     const { signal } = controller;
     const timer = window.setTimeout(() => {

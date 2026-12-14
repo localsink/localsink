@@ -18,16 +18,8 @@ import { useState } from 'react';
 import { useLogTail } from './hooks/use-log-tail.ts';
 import { fetchMeta } from './lib/api.ts';
 import type { LogQuery } from './lib/api.ts';
-import { buildLevelStyleMap } from './lib/levels.ts';
-import type { LevelStyle } from './lib/levels.ts';
-import { buildServiceColorMap } from './lib/service-color.ts';
-
-const FALLBACK_LEVEL_STYLE: LevelStyle = {
-  color: 'var(--ls-fg-faint)',
-  background: 'var(--ls-bg-3)',
-  rank: -1,
-};
-
+import { levelStyleFor } from './lib/levels.ts';
+import { paletteColor as colorFor } from './lib/service-color.ts';
 // Meta (facet counts) refreshes slower than the 1s log tail — new services
 // and levels appearing within a few seconds is plenty.
 const META_POLL_MS = 5000;
@@ -52,8 +44,6 @@ const routeApi = getRouteApi('/');
 // Shell: query the backend and render the faceted sidebar + grid.
 // Facet selection and search drive the query (OR within a group, AND across).
 export default function App() {
-  const [openIds, setOpenIds] = useState<Set<number>>(new Set());
-
   // Filters are URL state (see router.ts): read from the search params,
   // written back via navigate. Sets are the working shape in components.
   const search = routeApi.useSearch();
@@ -113,23 +103,6 @@ export default function App() {
   const retry = () => {
     retryTail();
     void refetch();
-  };
-
-  const colorMap = buildServiceColorMap(meta?.services ?? []);
-  const colorFor = (service: string): string =>
-    colorMap.get(service) ?? 'var(--ls-fg-faint)';
-
-  const levelStyleMap = buildLevelStyleMap(meta?.levels ?? []);
-  const levelStyleFor = (level: string): LevelStyle =>
-    levelStyleMap.get(level) ?? FALLBACK_LEVEL_STYLE;
-
-  const toggle = (id: number): void => {
-    setOpenIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   };
 
   // Facet changes push history entries (back/forward steps through views).
@@ -195,10 +168,6 @@ export default function App() {
         />
         <LogList
           view={view}
-          colorFor={colorFor}
-          levelStyleFor={levelStyleFor}
-          openIds={openIds}
-          onToggle={toggle}
           onPinnedChange={setPinned}
           onJumpToLive={jump}
           onLoad={load}

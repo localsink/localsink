@@ -1,3 +1,4 @@
+import { paletteColor } from './service-color.ts';
 // Levels are free-form (z.string(), stored raw on the server, surfaced via
 // meta.levels). We recognize common severity synonyms across ecosystems and
 // snap them onto the canonical palette; anything unrecognized is colored
@@ -41,7 +42,8 @@ const SYNONYMS: Record<string, Severity> = {
 
 // Canonical severity for a raw level, or null when unrecognized.
 export function matchSeverity(level: string): Severity | null {
-  return SYNONYMS[level.toLowerCase()] ?? null;
+  const key = level.toLowerCase();
+  return Object.hasOwn(SYNONYMS, key) ? (SYNONYMS[key] ?? null) : null;
 }
 
 export type LevelStyle = {
@@ -50,32 +52,19 @@ export type LevelStyle = {
   rank: number; // facet ordering; unrecognized sort last (-1)
 };
 
-const PALETTE_SIZE = 6;
-
-// Stable level → style map from the discovered level set, mirroring
-// buildServiceColorMap. Recognized severities reuse their tuned --ls-* tokens;
-// the rest get a palette slot (first-seen order) with a color-mixed chip.
-export function buildLevelStyleMap(levels: string[]): Map<string, LevelStyle> {
-  const map = new Map<string, LevelStyle>();
-  let palette = 0;
-  for (const level of levels) {
-    if (map.has(level)) continue;
-    const severity = matchSeverity(level);
-    if (severity === null) {
-      const color = `var(--ls-svc-${String((palette % PALETTE_SIZE) + 1)})`;
-      palette += 1;
-      map.set(level, {
-        color,
-        background: `color-mix(in oklch, ${color}, transparent 88%)`,
-        rank: -1,
-      });
-    } else {
-      map.set(level, {
-        color: `var(--ls-${severity})`,
-        background: `var(--ls-${severity}-bg)`,
-        rank: SEVERITY_RANK[severity],
-      });
-    }
+export function levelStyleFor(level: string): LevelStyle {
+  const severity = matchSeverity(level);
+  if (severity === null) {
+    const color = paletteColor(level);
+    return {
+      color,
+      background: `color-mix(in oklch, ${color}, transparent 88%)`,
+      rank: -1,
+    };
   }
-  return map;
+  return {
+    color: `var(--ls-${severity})`,
+    background: `var(--ls-${severity}-bg)`,
+    rank: SEVERITY_RANK[severity],
+  };
 }
