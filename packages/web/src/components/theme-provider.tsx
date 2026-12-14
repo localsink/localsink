@@ -1,12 +1,7 @@
+import { DEFAULT_THEME, THEME_STORAGE_KEY, isTheme } from '@/lib/theme.ts';
+import type { Theme } from '@/lib/theme.ts';
 import { createContext, useContext, useEffect, useState } from 'react';
-
-type Theme = 'dark' | 'light' | 'system';
-
-type ThemeProviderProps = {
-  children: React.ReactNode;
-  defaultTheme?: Theme;
-  storageKey?: string;
-};
+import type { ReactNode } from 'react';
 
 type ThemeProviderState = {
   theme: Theme;
@@ -19,20 +14,40 @@ const ThemeProviderContext = createContext<ThemeProviderState | undefined>(
   undefined,
 );
 
+// localStorage can throw (storage disabled, sandboxed frames); the theme
+// then simply isn't persisted.
+function readStoredTheme(): Theme | null {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    return isTheme(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeTheme(theme: Theme): void {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Not persisted; the choice still applies for this session.
+  }
+}
+
+type ThemeProviderProps = {
+  children: ReactNode;
+  defaultTheme?: Theme;
+};
+
 export function ThemeProvider({
   children,
-  defaultTheme = 'system',
-  storageKey = 'vite-ui-theme',
-  ...props
+  defaultTheme = DEFAULT_THEME,
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    // Validate via control flow instead of `as Theme` (no-unsafe-type-assertion).
-    const stored = localStorage.getItem(storageKey);
-    return stored === 'light' || stored === 'dark' || stored === 'system'
-      ? stored
-      : defaultTheme;
-  });
+  const [theme, setTheme] = useState<Theme>(
+    () => readStoredTheme() ?? defaultTheme,
+  );
 
+  // index.html applies the stored theme before first paint; this keeps the
+  // <html> class in sync afterwards, including OS theme flips in system mode.
   useEffect(() => {
     const root = window.document.documentElement;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -45,7 +60,6 @@ export function ThemeProvider({
     };
     apply();
 
-    // In system mode, track OS theme flips live (no reload needed).
     if (theme !== 'system') return undefined;
     media.addEventListener('change', apply);
     return () => {
@@ -56,16 +70,12 @@ export function ThemeProvider({
   const value = {
     theme,
     setTheme: (next: Theme) => {
-      localStorage.setItem(storageKey, next);
+      storeTheme(next);
       setTheme(next);
     },
   };
 
-  return (
-    <ThemeProviderContext.Provider {...props} value={value}>
-      {children}
-    </ThemeProviderContext.Provider>
-  );
+  return <ThemeProviderContext value={value}>{children}</ThemeProviderContext>;
 }
 
 export const useTheme = () => {

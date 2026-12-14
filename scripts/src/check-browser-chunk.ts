@@ -2,7 +2,7 @@
 // aliases Function before constructing a parser, so checking calls alone
 // would miss it. This catches the observed forms, not arbitrary obfuscation.
 const dynamicCode =
-  /\beval\s*\(|\bnew\s+Function\b|(?<![.\w$])Function\s*\(|=\s*Function\s*[,;)]/u;
+  /\beval\s*\(|\bnew\s+Function\b|(?<![.\w$])Function\s*\(|(?<![=!<>])=\s*Function(?![ \t]*[\w$.(])|\(\s*0\s*,\s*(?:Function|eval)\s*\)\s*\(/u;
 
 export function checkBrowserChunk(
   code: string,

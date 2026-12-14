@@ -2,9 +2,11 @@ import path from 'node:path';
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { defaultClientConditions, defineConfig } from 'vite';
 
 import { checkBrowserChunk } from '../../scripts/src/check-browser-chunk.ts';
+import { DEFAULT_THEME, THEME_STORAGE_KEY } from './src/lib/theme.ts';
 
 // In prod the SPA is served by localsink itself, so /api is same-origin. In dev
 // the SPA runs on Vite while the server runs separately (default :3000), so we
@@ -12,8 +14,24 @@ import { checkBrowserChunk } from '../../scripts/src/check-browser-chunk.ts';
 // CORS. Override the target with VITE_API_TARGET if the server uses another port.
 const API_TARGET = process.env['VITE_API_TARGET'] ?? 'http://localhost:3000';
 
+// index.html's pre-paint theme script reads the same constants as the React
+// theme provider.
+function themeConstants(): Plugin {
+  return {
+    name: 'localsink:theme-constants',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) =>
+        html
+          .replaceAll('%THEME_STORAGE_KEY%', THEME_STORAGE_KEY)
+          .replaceAll('%DEFAULT_THEME%', DEFAULT_THEME),
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
+    themeConstants(),
     tailwindcss(),
     react({ compiler: true }),
     {

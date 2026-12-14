@@ -92,6 +92,7 @@ export function useLogTail(filters: Filters) {
   return {
     view: {
       rows: state.rows,
+      previousFilters: state.previousFilters,
       pinned: state.pinned,
       detached: state.detached,
       pendingCount: state.pending.length,

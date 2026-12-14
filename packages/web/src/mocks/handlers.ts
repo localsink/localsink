@@ -1,5 +1,10 @@
 import { http, HttpResponse } from 'msw/http';
 
+import {
+  logPageSchema,
+  logMetaSchema,
+  licenseStatusSchema,
+} from '@localsink/contract';
 import type {
   LicenseStatus,
   LogMeta,
@@ -78,7 +83,9 @@ export const communityLicense: LicenseStatus = {
 };
 
 export const handlers = [
-  http.get('/api/license', () => HttpResponse.json(communityLicense)),
+  http.get('/api/license', () =>
+    HttpResponse.json(licenseStatusSchema.parse(communityLicense)),
+  ),
 
   http.get('/api/logs', ({ request }) => {
     const params = new URL(request.url).searchParams;
@@ -96,7 +103,7 @@ export const handlers = [
         next_cursor: null,
         has_more: matching.length > limit,
       };
-      return HttpResponse.json(page);
+      return HttpResponse.json(logPageSchema.parse(page));
     }
 
     // Newest first (timestamp DESC, id DESC), matching the real default order.
@@ -135,7 +142,7 @@ export const handlers = [
           : null,
       has_more: hasMore,
     };
-    return HttpResponse.json(page);
+    return HttpResponse.json(logPageSchema.parse(page));
   }),
 
   http.get('/api/logs/meta', () => {
@@ -156,7 +163,7 @@ export const handlers = [
           ? { min: Math.min(...timestamps), max: Math.max(...timestamps) }
           : null,
     };
-    return HttpResponse.json(meta);
+    return HttpResponse.json(logMetaSchema.parse(meta));
   }),
 
   http.get('/api/logs/:id', ({ params }) => {

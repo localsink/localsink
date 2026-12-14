@@ -1,6 +1,7 @@
 import { AttrStrip } from '@/components/attr-strip.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
 import type { LevelStyle } from '@/lib/levels.ts';
+import type { RefCallback } from 'react';
 
 import type { LogRow as LogRowData } from '@localsink/contract';
 
@@ -24,6 +25,8 @@ type LogRowProps = {
   serviceColor: string;
   levelStyle: LevelStyle;
   open: boolean;
+  tabbable: boolean;
+  disclosureRef: RefCallback<HTMLButtonElement> | undefined;
   onToggle: () => void;
 };
 
@@ -32,6 +35,8 @@ export function LogRow({
   serviceColor,
   levelStyle,
   open,
+  tabbable,
+  disclosureRef,
   onToggle,
 }: LogRowProps) {
   return (
@@ -44,13 +49,16 @@ export function LogRow({
     >
       <button
         type="button"
+        ref={disclosureRef}
+        data-disclosure={log.id}
+        tabIndex={tabbable ? 0 : -1}
         aria-expanded={open}
         aria-label={`Details for log ${String(log.id)}`}
         onClick={(event) => {
           event.stopPropagation();
           onToggle();
         }}
-        className="cursor-pointer text-center text-ls-fg-faint transition-transform group-data-[open=true]:rotate-90"
+        className="cursor-pointer rounded-sm focus-visible:ring-2 focus-visible:ring-ring text-center text-ls-fg-faint transition-transform group-data-[open=true]:rotate-90"
       >
         ▸
       </button>

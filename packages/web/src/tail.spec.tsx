@@ -1,15 +1,17 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 
+import { logPageSchema } from '@localsink/contract';
 import type { LogPage, LogRow } from '@localsink/contract';
 import { sampleLogs } from '@localsink/contract/fixtures';
 import { decodeCursor, encodeIdCursor } from '@localsink/contract/wire';
 
 import { ThemeProvider } from './components/theme-provider.tsx';
+import { createQueryClient } from './lib/query-client.ts';
 import { worker } from './mocks/browser.ts';
 import { createAppRouter } from './router.ts';
 
@@ -23,7 +25,7 @@ async function renderApp() {
     createMemoryHistory({ initialEntries: ['/'] }),
   );
   return await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={createQueryClient()}>
       <ThemeProvider defaultTheme="dark">
         <RouterProvider router={router} />
       </ThemeProvider>
@@ -50,7 +52,7 @@ test('a row arriving after the initial page appends into the list', async () => 
         next_cursor: null,
         has_more: false,
       };
-      return HttpResponse.json(body);
+      return HttpResponse.json(logPageSchema.parse(body));
     }),
   );
 
@@ -109,7 +111,7 @@ test('scrolling up holds arrivals behind a "N new" pill; the pill flushes them',
       };
       nextId += 1;
       const body: LogPage = { data: [row], next_cursor: null, has_more: false };
-      return HttpResponse.json(body);
+      return HttpResponse.json(logPageSchema.parse(body));
     }),
   );
 
@@ -160,7 +162,7 @@ test('scrolling to the top loads older history pages without jumping', async () 
       const params = new URL(request.url).searchParams;
       if (params.get('after_id') !== null) {
         const body: LogPage = { data: [], next_cursor: null, has_more: false };
-        return HttpResponse.json(body);
+        return HttpResponse.json(logPageSchema.parse(body));
       }
       let start = 0;
       const cursor = params.get('cursor');
@@ -178,7 +180,7 @@ test('scrolling to the top loads older history pages without jumping', async () 
         next_cursor: hasMore && lastRow ? encodeIdCursor(lastRow.id) : null,
         has_more: hasMore,
       };
-      return HttpResponse.json(body);
+      return HttpResponse.json(logPageSchema.parse(body));
     }),
   );
 
@@ -199,14 +201,25 @@ test('scrolling to the top loads older history pages without jumping', async () 
   );
   if (viewport === null) throw new Error('scroll viewport not found');
 
-  // Hit the top: the next history page prepends…
-  viewport.scrollTop = 0;
+  // Expand the first entry without moving focus. Its height must not
+  // change the position of the reader's anchor during the prepend.
+  // The disclosure rotates while expanding. Measure its stationary row.
+  const anchor = viewport.querySelector('[data-log-id]');
+  const first = anchor?.querySelector<HTMLButtonElement>('[data-disclosure]');
+  if (!anchor || !first) throw new Error('Missing disclosure');
+  first.click();
+  await expect.poll(() => first.getAttribute('aria-expanded')).toBe('true');
+  viewport.scrollTop = 48;
+  const before = anchor.getBoundingClientRect().top;
   await expect
     .element(screen.getByText(firstOnPageTwo.message), { timeout: 5000 })
     .toBeInTheDocument();
-  // …and scroll compensation pushed the viewport off 0 by the prepended
-  // height, so the reading position held.
-  await expect.poll(() => viewport.scrollTop).toBeGreaterThan(0);
+  // Compensation follows the prepended height.
+  await expect.poll(() => viewport.scrollTop).toBeGreaterThan(48);
+  expect(
+    Math.abs(anchor.getBoundingClientRect().top - before),
+  ).toBeLessThanOrEqual(1);
+  expect(first.getAttribute('aria-expanded')).toBe('true');
 
   // Keep hitting the top until the beginning of history is in.
   await expect
@@ -253,7 +266,7 @@ test(
             next_cursor: null,
             has_more: matching.length > limit,
           };
-          return HttpResponse.json(body);
+          return HttpResponse.json(logPageSchema.parse(body));
         }
         let start = 0;
         const cursor = params.get('cursor');
@@ -271,7 +284,7 @@ test(
           next_cursor: hasMore && lastRow ? encodeIdCursor(lastRow.id) : null,
           has_more: hasMore,
         };
-        return HttpResponse.json(body);
+        return HttpResponse.json(logPageSchema.parse(body));
       }),
     );
 
@@ -333,7 +346,7 @@ test('the footer toggle pauses polling entirely and resumes with a catch-up', as
       };
       nextId += 1;
       const body: LogPage = { data: [row], next_cursor: null, has_more: false };
-      return HttpResponse.json(body);
+      return HttpResponse.json(logPageSchema.parse(body));
     }),
   );
 

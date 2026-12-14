@@ -4,18 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>localsink</title>
-    <!-- Resolve the stored theme before first paint so a light/system-light
-         user never sees the hardcoded `dark` above flash. Mirrors
-         theme-provider.tsx (storageKey + defaultTheme="dark"); it re-applies
-         the same class on mount, so this only removes the flash. -->
+    <!-- Vite injects the provider's storage key and default before first paint. -->
     <script>
       (function () {
         try {
-          var stored = localStorage.getItem('vite-ui-theme');
+          var stored = localStorage.getItem('%THEME_STORAGE_KEY%');
           var theme =
             stored === 'light' || stored === 'dark' || stored === 'system'
               ? stored
-              : 'dark';
+              : '%DEFAULT_THEME%';
           var resolved =
             theme === 'system'
               ? window.matchMedia('(prefers-color-scheme: dark)').matches

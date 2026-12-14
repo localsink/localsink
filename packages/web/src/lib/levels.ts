@@ -1,4 +1,4 @@
-import { paletteColor } from './service-color.ts';
+import { PALETTE, paletteIndex } from './service-color.ts';
 // Levels are free-form (z.string(), stored raw on the server, surfaced via
 // meta.levels). We recognize common severity synonyms across ecosystems and
 // snap them onto the canonical palette; anything unrecognized is colored
@@ -52,19 +52,31 @@ export type LevelStyle = {
   rank: number; // facet ordering; unrecognized sort last (-1)
 };
 
-export function levelStyleFor(level: string): LevelStyle {
-  const severity = matchSeverity(level);
-  if (severity === null) {
-    const color = paletteColor(level);
-    return {
-      color,
-      background: `color-mix(in oklch, ${color}, transparent 88%)`,
-      rank: -1,
-    };
-  }
+function canonical(severity: Severity): LevelStyle {
   return {
     color: `var(--ls-${severity})`,
     background: `var(--ls-${severity}-bg)`,
     rank: SEVERITY_RANK[severity],
   };
+}
+
+// Bound the cache even when every event uses a different custom level.
+const canonicalStyles: Record<Severity, LevelStyle> = {
+  trace: canonical('trace'),
+  debug: canonical('debug'),
+  info: canonical('info'),
+  warn: canonical('warn'),
+  error: canonical('error'),
+};
+const customStyles = PALETTE.map((color) => ({
+  color,
+  background: `color-mix(in oklch, ${color}, transparent 88%)`,
+  rank: -1,
+}));
+
+export function levelStyleFor(level: string): LevelStyle {
+  const severity = matchSeverity(level);
+  return severity === null
+    ? customStyles[paletteIndex(level)]!
+    : canonicalStyles[severity];
 }

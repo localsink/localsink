@@ -39,3 +39,21 @@ test('expands and collapses a log row', async ({ app }) => {
   await expect(rowButton).toHaveAttribute('aria-expanded', 'false');
   await expect(app.page.getByText('18402')).toHaveCount(0);
 });
+
+test('the viewer remains usable with storage disabled and keyboard disclosure', async ({
+  app,
+}) => {
+  await app.page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      get() {
+        throw new Error('storage blocked');
+      },
+    });
+  });
+  await app.goto();
+  const control = app.rowWithText('slow query detected').getByRole('button');
+  await control.press('Enter');
+  await expect(control).toHaveAttribute('aria-expanded', 'true');
+  await control.press('Space');
+  await expect(control).toHaveAttribute('aria-expanded', 'false');
+});

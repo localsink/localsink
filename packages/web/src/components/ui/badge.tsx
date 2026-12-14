@@ -4,14 +4,14 @@ import { useRender } from '@base-ui/react/use-render';
 import { cva } from 'class-variance-authority';
 import type { VariantProps } from 'class-variance-authority';
 
-// Shared shape for the severity level chips (refined.css .r-badge): mono,
+// Shared shape for the severity level chips: mono,
 // uppercase, 10.5px/600, 2px 7px padding, 5px radius. These deliberately
 // override the base cva classes — Badge wraps the whole cva output in cn()
 // (tailwind-merge), so the later variant classes win over the base ones.
 const levelChip =
   'h-auto rounded-[5px] px-[7px] py-[2px] font-mono text-[10.5px] leading-[1.45] font-semibold tracking-[0.04em] uppercase';
 
-// Shared shape for the AttrStrip chips (refined.css .r-chip / .r-chip-more):
+// Shared shape for the AttrStrip chips:
 // same dims as the level chip but normal weight, no uppercase.
 const attrChip =
   'h-auto rounded-[5px] px-[7px] py-[2px] font-mono text-[10.5px] leading-[1.45] font-medium normal-case tracking-normal';
@@ -31,16 +31,16 @@ const badgeVariants = cva(
         ghost:
           'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
         link: 'text-primary underline-offset-4 hover:underline',
-        info: `${levelChip} bg-[var(--ls-info-bg)] text-info`,
-        warn: `${levelChip} bg-[var(--ls-warn-bg)] text-warn`,
-        error: `${levelChip} bg-[var(--ls-error-bg)] text-error`,
-        debug: `${levelChip} bg-[var(--ls-debug-bg)] text-debug`,
-        trace: `${levelChip} bg-[var(--ls-trace-bg)] text-trace`,
+        info: `${levelChip} bg-ls-info-bg text-info`,
+        warn: `${levelChip} bg-ls-warn-bg text-warn`,
+        error: `${levelChip} bg-ls-error-bg text-error`,
+        debug: `${levelChip} bg-ls-debug-bg text-debug`,
+        trace: `${levelChip} bg-ls-trace-bg text-trace`,
         // Dynamic severity chip — shape only; color supplied via inline style
-        // from buildLevelStyleMap (levels are discovered, not fixed).
+        // from levelStyleFor (levels are discovered, not fixed).
         level: levelChip,
         // Attribute chip — grey: bg-3 surface, faint text.
-        chip: `${attrChip} bg-[var(--ls-bg-3)] text-[var(--ls-fg-faint)]`,
+        chip: `${attrChip} bg-ls-bg-3 text-ls-fg-faint`,
         // +N overflow counter — accent green (color-mixed off --ls-accent).
         counter: `${attrChip} border-[color-mix(in_oklch,var(--ls-accent),transparent_70%)] bg-[color-mix(in_oklch,var(--ls-accent),transparent_88%)] text-[color-mix(in_oklch,var(--ls-accent),var(--ls-fg)_25%)]`,
       },

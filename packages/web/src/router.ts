@@ -1,3 +1,5 @@
+import { RouteError } from '@/components/route-error.tsx';
+import { nonEmptyString } from '@/lib/search.ts';
 import {
   createRootRoute,
   createRoute,
@@ -5,7 +7,7 @@ import {
 } from '@tanstack/react-router';
 import type { RouterHistory } from '@tanstack/react-router';
 
-import App from './App.tsx';
+import { App } from './App.tsx';
 
 // Filters live in the URL (?service=api,auth&level=error&q=slow+query) so a
 // view is refresh-proof and shareable, and each browser tab can hold its own
@@ -16,18 +18,22 @@ export type LogSearch = {
   q?: string | undefined;
 };
 
-function nonEmptyString(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
+function facet(value: unknown): string | undefined {
+  const values = nonEmptyString(value)
+    ?.split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return [...new Set(values)].join(',') || undefined;
 }
 
-const rootRoute = createRootRoute();
+const rootRoute = createRootRoute({ errorComponent: RouteError });
 
 export const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   validateSearch: (search: Record<string, unknown>): LogSearch => ({
-    service: nonEmptyString(search['service']),
-    level: nonEmptyString(search['level']),
+    service: facet(search['service']),
+    level: facet(search['level']),
     q: nonEmptyString(search['q']),
   }),
   component: App,

@@ -7,19 +7,35 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-ls-fg: var(--ls-fg);
-  --color-ls-fg-faint: var(--ls-fg-faint);
-  --color-ls-fg-dim: var(--ls-fg-dim);
-  --color-ls-bg-2: var(--ls-bg-2);
-  --color-ls-bg-3: var(--ls-bg-3);
-  --color-ls-bg-hover: var(--ls-bg-hover);
-  --color-ls-border-soft: var(--ls-border-soft);
-
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
   --font-mono: 'Geist Mono Variable', monospace;
 
-  /* localsink severity + accent color utilities (text-info, bg-warn, …) */
+  /* localsink palette as utilities (text-ls-fg-faint, bg-ls-bg-2, …), so
+     components don't need arbitrary [var(--ls-*)] values. */
+  --color-ls-bg: var(--ls-bg);
+  --color-ls-bg-2: var(--ls-bg-2);
+  --color-ls-bg-3: var(--ls-bg-3);
+  --color-ls-bg-hover: var(--ls-bg-hover);
+  --color-ls-fg: var(--ls-fg);
+  --color-ls-fg-dim: var(--ls-fg-dim);
+  --color-ls-fg-faint: var(--ls-fg-faint);
+  --color-ls-border: var(--ls-border);
+  --color-ls-border-soft: var(--ls-border-soft);
+  --color-ls-accent: var(--ls-accent);
+  --color-ls-ok: var(--ls-ok);
+  --color-ls-info: var(--ls-info);
+  --color-ls-warn: var(--ls-warn);
+  --color-ls-error: var(--ls-error);
+  --color-ls-debug: var(--ls-debug);
+  --color-ls-trace: var(--ls-trace);
+  --color-ls-info-bg: var(--ls-info-bg);
+  --color-ls-warn-bg: var(--ls-warn-bg);
+  --color-ls-error-bg: var(--ls-error-bg);
+  --color-ls-debug-bg: var(--ls-debug-bg);
+  --color-ls-trace-bg: var(--ls-trace-bg);
+
+  /* severity + accent shorthands (text-info, bg-warn, …) */
   --color-info: var(--ls-info);
   --color-warn: var(--ls-warn);
   --color-error: var(--ls-error);
@@ -27,8 +43,8 @@
   --color-trace: var(--ls-trace);
   --color-accent-ls: var(--ls-accent);
 
-  /* connection status dot — radiating box-shadow ring.
-     Fast variant is the reconnecting cadence. */
+  /* connection status dot — radiating box-shadow ring. Fast variant is the
+     reconnecting cadence. */
   --animate-ls-pulse: ls-pulse 2s ease-out infinite;
   --animate-ls-pulse-fast: ls-pulse 1s ease-out infinite;
 
@@ -91,8 +107,8 @@
    localsink design tokens
    :root holds the LIGHT palette + the shadcn semantic bridges + the (theme-
    independent) service colors. `.dark` overrides only the raw --ls-* tokens;
-   because ThemeProvider toggles `.dark` on <html> — the same element as :root —
-   the var() bridges below re-resolve to the dark values automatically.
+   because the theme provider toggles `.dark` on <html> — the same element as
+   :root — the var() bridges below re-resolve to the dark values automatically.
    ========================================================================== */
 :root {
   /* surfaces */
@@ -129,7 +145,7 @@
   --ls-accent: oklch(0.74 0.14 152);
 
   /* service identity palette — assigned to services in first-seen order
-     (buildServiceColorMap), so any real service name gets a stable color.
+     (useLogStyles), so any real service name gets a stable color.
      Theme-shared (same in light/dark). */
   --ls-svc-1: oklch(0.7 0.13 250);
   --ls-svc-2: oklch(0.7 0.13 305);

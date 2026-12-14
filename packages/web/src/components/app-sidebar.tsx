@@ -4,22 +4,17 @@ import {
   SidebarFooter,
   SidebarHeader,
 } from '@/components/ui/sidebar.tsx';
+import { levelStyleFor } from '@/lib/levels.ts';
+import { paletteColor } from '@/lib/service-color.ts';
 import type { ConnectionState } from '@/lib/tail-state.ts';
+import type { StyleVars } from '@/lib/utils.ts';
+import { cn } from '@/lib/utils.ts';
 import { CheckIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
 
 import type { LogMeta } from '@localsink/contract';
 
-import type { LevelStyle } from '../lib/levels.ts';
-import { activateOnKey, cn } from '../lib/utils.ts';
-
 const FAINT = 'var(--ls-fg-faint)';
 
-// CSSProperties widened for the --ls-status custom property the pulse reads.
-type StyleVars = CSSProperties & Record<`--${string}`, string>;
-
-// Pulse cadence (refined.css .ls-dot): connected slow, reconnecting fast,
-// offline static.
 type Pulse = 'slow' | 'fast' | 'none';
 const PULSE_CLASS: Record<Pulse, string> = {
   slow: 'animate-ls-pulse',
@@ -42,7 +37,13 @@ const CONN_STATUS: Record<
   offline: { color: 'var(--ls-error)', label: 'offline', pulse: 'none' },
 };
 
-// Status dot with the radiating ls-pulse ring (refined.css .ls-dot).
+const PAUSED_STATUS = {
+  color: FAINT,
+  label: '▸ paused',
+  pulse: 'none',
+} as const;
+
+// Status dot with the radiating ls-pulse ring.
 function StatusDot({ color, pulse }: { color: string; pulse: Pulse }) {
   const style: StyleVars = { background: color, '--ls-status': color };
   return (
@@ -53,7 +54,7 @@ function StatusDot({ color, pulse }: { color: string; pulse: Pulse }) {
   );
 }
 
-// Visual facet checkbox (refined.css .r-check) — not an interactive control;
+// Visual facet checkbox — not an interactive control;
 // the whole facet row handles the click. A spacer keeps the "all" row aligned.
 function FacetCheck({ active, spacer }: { active: boolean; spacer?: boolean }) {
   if (spacer) {
@@ -66,8 +67,8 @@ function FacetCheck({ active, spacer }: { active: boolean; spacer?: boolean }) {
       className={cn(
         'flex size-[14px] shrink-0 items-center justify-center rounded-[4px] border-[1.5px] transition-colors',
         active
-          ? 'border-[var(--ls-accent)] bg-[var(--ls-accent)] text-[var(--ls-bg-2)]'
-          : 'border-[var(--ls-border)]',
+          ? 'border-ls-accent bg-ls-accent text-ls-bg-2'
+          : 'border-ls-border',
       )}
     >
       {active ? <CheckIcon strokeWidth={3} className="size-2.5" /> : null}
@@ -91,21 +92,17 @@ function FacetRow({
   onClick: () => void;
 }) {
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       aria-pressed={active}
       className={cn(
-        'relative mb-[2px] flex cursor-pointer items-center gap-[9px] overflow-hidden rounded-[8px] px-[10px] py-[7px] text-[13px]',
-        active
-          ? 'text-[var(--ls-fg)]'
-          : 'text-[var(--ls-fg-dim)] hover:text-[var(--ls-fg)]',
+        'relative focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring mb-[2px] w-full flex cursor-pointer items-center gap-[9px] overflow-hidden rounded-[8px] px-[10px] py-[7px] text-[13px]',
+        active ? 'text-ls-fg' : 'text-ls-fg-dim hover:text-ls-fg',
       )}
       onClick={onClick}
-      onKeyDown={activateOnKey(onClick)}
     >
       {active ? (
-        <span className="absolute top-[6px] bottom-[6px] left-0 w-[2px] rounded-[2px] bg-[var(--ls-accent)]" />
+        <span className="absolute top-[6px] bottom-[6px] left-0 w-[2px] rounded-[2px] bg-ls-accent" />
       ) : null}
       <FacetCheck active={active} spacer={spacer} />
       <span
@@ -118,30 +115,58 @@ function FacetRow({
       >
         {name}
       </span>
-    </div>
+    </button>
   );
 }
 
-// Group label only — clearing a group is the "all" row's job, so there is no
-// separate clear button.
-function GroupLabel({ label }: { label: string }) {
+type Facet = 'service' | 'level';
+type SetFacet = (name: Facet, value?: string) => void;
+function FacetGroup({
+  name,
+  items,
+  selected,
+  setFacet,
+}: {
+  name: Facet;
+  items: string[];
+  selected: Set<string>;
+  setFacet: SetFacet;
+}) {
+  const severity = name === 'level';
   return (
-    <span className="block px-[6px] pt-[14px] pb-[8px] font-mono text-[10.5px] tracking-[0.14em] text-[var(--ls-fg-faint)] uppercase">
-      {label}
-    </span>
+    <div role="group" aria-label={severity ? 'Severity' : 'Service'}>
+      <span className="block font-mono px-[6px] pt-[14px] pb-[8px] text-[10.5px] tracking-[0.14em] text-ls-fg-faint uppercase">
+        {severity ? 'Severity' : 'Service'}
+      </span>
+      <FacetRow
+        active={!selected.size}
+        dotColor={FAINT}
+        name="all"
+        spacer
+        onClick={() => setFacet(name)}
+      />
+      {items.map((item) => {
+        const color = severity ? levelStyleFor(item).color : paletteColor(item);
+        return (
+          <FacetRow
+            key={item}
+            active={selected.has(item)}
+            dotColor={color}
+            name={item}
+            {...(severity ? { nameColor: color } : {})}
+            onClick={() => setFacet(name, item)}
+          />
+        );
+      })}
+    </div>
   );
 }
 
 type AppSidebarProps = {
   meta: LogMeta | null;
-  colorFor: (service: string) => string;
-  levelStyleFor: (level: string) => LevelStyle;
   selectedServices: Set<string>;
   selectedLevels: Set<string>;
-  onToggleService: (service: string) => void;
-  onToggleLevel: (level: string) => void;
-  onClearServices: () => void;
-  onClearLevels: () => void;
+  setFacet: SetFacet;
   conn: ConnectionState;
   paused: boolean;
   onToggleTail: () => void;
@@ -149,21 +174,16 @@ type AppSidebarProps = {
 
 export function AppSidebar({
   meta,
-  colorFor,
-  levelStyleFor,
   selectedServices,
   selectedLevels,
-  onToggleService,
-  onToggleLevel,
-  onClearServices,
-  onClearLevels,
+  setFacet,
   conn,
   paused,
   onToggleTail,
 }: AppSidebarProps) {
   const status = CONN_STATUS[conn];
-  const connected = conn === 'connected';
-  const live = connected && !paused;
+  // The header always shows connectivity. The footer controls polling.
+  const tailStatus = paused ? PAUSED_STATUS : status;
   const services = meta?.services ?? [];
   // Severity facets ordered most-severe first; unrecognized levels (rank -1)
   // fall to the bottom.
@@ -183,90 +203,43 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent className="px-3 py-0.5">
-        <div>
-          <GroupLabel label="Service" />
-          <FacetRow
-            active={selectedServices.size === 0}
-            dotColor={FAINT}
-            name="all"
-            spacer
-            onClick={onClearServices}
-          />
-          {services.map((service) => (
-            <FacetRow
-              key={service}
-              active={selectedServices.has(service)}
-              dotColor={colorFor(service)}
-              name={service}
-              onClick={() => {
-                onToggleService(service);
-              }}
-            />
-          ))}
-        </div>
-
-        <div>
-          <GroupLabel label="Severity" />
-          <FacetRow
-            active={selectedLevels.size === 0}
-            dotColor={FAINT}
-            name="all"
-            spacer
-            onClick={onClearLevels}
-          />
-          {levels.map((level) => {
-            const { color } = levelStyleFor(level);
-            return (
-              <FacetRow
-                key={level}
-                active={selectedLevels.has(level)}
-                dotColor={color}
-                name={level}
-                nameColor={color}
-                onClick={() => {
-                  onToggleLevel(level);
-                }}
-              />
-            );
-          })}
-        </div>
+        <FacetGroup
+          name="service"
+          items={services}
+          selected={selectedServices}
+          setFacet={setFacet}
+        />
+        <FacetGroup
+          name="level"
+          items={levels}
+          selected={selectedLevels}
+          setFacet={setFacet}
+        />
       </SidebarContent>
 
-      <SidebarFooter
-        data-testid="tail-toggle"
-        className={cn(
-          'flex-row items-center gap-[9px] border-t border-[var(--ls-border-soft)] px-[18px] py-[13px] font-mono text-[12px] text-[var(--ls-fg-dim)]',
-          connected && 'cursor-pointer hover:bg-[var(--ls-bg-hover)]',
-        )}
-        // Only a control while connected; otherwise it's inert text, so it
-        // stays out of the tab order and off the a11y tree as a button.
-        role={connected ? 'button' : undefined}
-        tabIndex={connected ? 0 : undefined}
-        aria-pressed={connected ? !paused : undefined}
-        title={connected ? 'Toggle live tail' : undefined}
-        onClick={() => {
-          if (connected) onToggleTail();
-        }}
-        onKeyDown={connected ? activateOnKey(onToggleTail) : undefined}
-      >
-        {/* "{n} logs" here belongs to the counts feature (Beyond MVP, off
-            by default) — until then the label is static and faint. */}
-        <span className="text-[var(--ls-fg-faint)]">live tail</span>
-        <span
-          className="ml-auto flex items-center gap-[7px]"
-          style={{ color: connected && paused ? FAINT : status.color }}
-        >
-          {conn === 'offline' ? null : (
-            // Paused mutes the whole tail state: faint static dot, no pulse
-            // (the pulse reads as "live"). The header dot keeps showing raw
-            // connectivity.
-            <StatusDot
-              color={connected && paused ? FAINT : status.color}
-              pulse={connected && paused ? 'none' : status.pulse}
-            />
+      <SidebarFooter className="p-0">
+        <button
+          type="button"
+          aria-pressed={!paused}
+          title="Toggle live tail"
+          onClick={onToggleTail}
+          data-testid="tail-toggle"
+          className={cn(
+            'flex w-full flex-row items-center gap-[9px] border-t border-ls-border-soft px-[18px] py-[13px] font-mono text-[12px] text-ls-fg-dim',
+            'cursor-pointer hover:bg-ls-bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           )}
-          {live ? 'tailing' : connected ? '▸ paused' : status.label}
-        </span>
+        >
+          <span className="text-ls-fg-faint">live tail</span>
+          <span
+            className="ml-auto flex items-center gap-[7px]"
+            style={{ color: tailStatus.color }}
+          >
+            {paused || conn !== 'offline' ? (
+              <StatusDot color={tailStatus.color} pulse={tailStatus.pulse} />
+            ) : null}
+            {tailStatus.label}
+          </span>
+        </button>
       </SidebarFooter>
     </Sidebar>
   );
