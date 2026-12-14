@@ -32,6 +32,21 @@ logs, and `pnpm --filter localsink emit` streams new ones for the live tail.
 
 Browser-level end-to-end tests live in [`@localsink/e2e`](../e2e).
 
+## Live tail
+
+The viewer orders by insertion ID, independent of the event time shown in the
+row. It keeps at most 1,000 mounted entries. Scrolling up holds incoming rows
+separately. Once the pending buffer overflows or history evicts the live edge,
+the viewer switches to one-row connectivity checks. Scroll down to refill or
+choose **↓ live** to jump to the newest page. Explicit pause stops automatic
+tail requests. Changing filters while paused loads one snapshot.
+
+Live polls request 150 rows. Catch-up pages fetch up to 450 rows and append
+at most 150 at a time while pinned. If the viewer is still behind after
+a full window of work, it requests the newest page. Older rows remain
+available by scrolling up. The reducer in `src/lib/tail-state.ts` owns window
+transitions and the hook owns request lifetimes.
+
 ## Browser contract
 
 The CLI bundles this UI with its matching server. The API client trusts that

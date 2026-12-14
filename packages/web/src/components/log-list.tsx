@@ -1,7 +1,9 @@
 import { DetailBody } from '@/components/detail-body.tsx';
 import { LogRow } from '@/components/log-row.tsx';
 import { ScrollArea } from '@/components/ui/scroll-area.tsx';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { TailView } from '@/hooks/use-log-tail.ts';
+import type { Direction } from '@/lib/tail-state.ts';
+import { useLayoutEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 
 import type { LogRow as LogRowData } from '@localsink/contract';
@@ -27,18 +29,23 @@ const NEAR_BOTTOM_PX = 60;
 // last row's positions. After the rows change, whichever anchor row
 // survived tells us how far the content around the viewport moved.
 type ArmedAnchors = {
+  rows: LogRowData[];
   firstId: string;
   firstTop: number;
   lastId: string;
   lastTop: number;
 };
 
-function measureAnchors(viewport: HTMLElement): ArmedAnchors | null {
+function measureAnchors(
+  viewport: HTMLElement,
+  rows: LogRowData[],
+): ArmedAnchors | null {
   const firstEl = viewport.querySelector('[data-log-id]');
   if (!(firstEl instanceof HTMLElement)) return null;
   const lastEl = firstEl.parentElement?.lastElementChild;
   if (!(lastEl instanceof HTMLElement)) return null;
   return {
+    rows,
     firstId: firstEl.dataset['logId'] ?? '',
     firstTop: firstEl.offsetTop,
     lastId: lastEl.dataset['logId'] ?? '',
@@ -47,116 +54,98 @@ function measureAnchors(viewport: HTMLElement): ArmedAnchors | null {
 }
 
 type LogListProps = {
-  // Oldest→newest; renders terminal-style with the newest row at the bottom.
-  logs: LogRowData[];
+  view: TailView;
   colorFor: (service: string) => string;
   levelStyleFor: (level: string) => LevelStyle;
   openIds: Set<number>;
   onToggle: (id: number) => void;
-  pinned: boolean;
   onPinnedChange: (pinned: boolean) => void;
-  // Arrivals held back while unpinned; > 0 shows the "↓ N new" jump pill.
-  pendingCount: number;
-  // Live edge evicted by deep history browsing; pill becomes "↓ live".
-  detached: boolean;
+  onLoad: (direction: Direction) => void;
   onJumpToLive: () => void;
-  // Fired when the viewport nears the top — loads the next history page.
-  onLoadOlder: () => void;
-  // Fired when the viewport nears the bottom — refills while detached.
-  onLoadNewer: () => void;
 };
 
 export function LogList({
-  logs,
+  view,
   colorFor,
   levelStyleFor,
   openIds,
   onToggle,
-  pinned,
   onPinnedChange,
-  pendingCount,
-  detached,
+  onLoad,
   onJumpToLive,
-  onLoadOlder,
-  onLoadNewer,
 }: LogListProps) {
-  const viewportRef = useRef<HTMLDivElement | null>(null);
-
-  // Anchors armed by the scroll handler just before it requests a window
-  // load; consumed (and cleared) by the layout effect below.
+  const {
+    rows: logs,
+    pinned,
+    loadingHistory,
+    detached,
+    seeded,
+    failures,
+    pendingCount,
+    hasOlder,
+  } = view;
+  const viewportRef = useRef<HTMLDivElement>(null);
   const armedRef = useRef<ArmedAnchors | null>(null);
-  // Rows identity from the previous layout pass: the unpin state change
-  // re-renders before the loaded rows commit, and that no-op pass must not
-  // consume the armed anchors.
-  const prevLogsRef = useRef<LogRowData[] | null>(null);
 
-  // Scrolling away from the bottom releases the pin ("don't yank them
-  // down"); scrolling back to the bottom re-acquires it. Programmatic
-  // re-pins land exactly at the bottom, so this is a no-op for them.
-  // Nearing the top asks for older history; nearing the bottom asks for a
-  // forward refill (both self-guarded upstream, so repeated firing while
-  // the user hovers near an edge is cheap). Anchors are measured at the
-  // moment a load is requested — the DOM can't change between the request
-  // and the rows committing, so they can't go stale.
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (viewport === null) return undefined;
-    const handleScroll = () => {
-      const bottomGap =
-        viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
-      onPinnedChange(bottomGap <= AT_BOTTOM_EPSILON_PX);
-      if (viewport.scrollTop <= NEAR_TOP_PX) {
-        armedRef.current = measureAnchors(viewport);
-        onLoadOlder();
-      }
-      if (bottomGap <= NEAR_BOTTOM_PX) {
-        armedRef.current = measureAnchors(viewport);
-        onLoadNewer();
-      }
-    };
-    viewport.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      viewport.removeEventListener('scroll', handleScroll);
-    };
-  }, [onPinnedChange, onLoadOlder, onLoadNewer]);
+  function handleScroll(viewport: HTMLDivElement) {
+    const gap =
+      viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+    const atBottom = gap <= AT_BOTTOM_EPSILON_PX;
+    if (!detached && atBottom !== pinned) onPinnedChange(atBottom);
+    if (loadingHistory) return;
+    if (!atBottom && hasOlder && viewport.scrollTop <= NEAR_TOP_PX)
+      onLoad('older');
+    else if (detached && gap <= NEAR_BOTTOM_PX) onLoad('newer');
+  }
 
-  // While pinned, stay glued to the bottom as rows append. Otherwise, after
-  // a window load commits, re-align the viewport so the reading position
-  // holds: whichever armed anchor row survived the trim reports how far the
-  // surrounding content moved (prepends push the last row down; top-trims
-  // pull it up; the first row covers the bottom-trim case where the last
-  // row was evicted). Native scroll anchoring is disabled on the viewport —
-  // this layout effect (post-DOM, pre-paint) is the only compensator.
+  // Only accepted requests arm anchors. The reducer serializes window
+  // changes and diverts arrivals to pending while reading history.
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
-    if (viewport === null) return;
-    const rowsChanged = logs !== prevLogsRef.current;
-    prevLogsRef.current = logs;
-    if (pinned) {
-      if (logs.length > 0) viewport.scrollTop = viewport.scrollHeight;
-      armedRef.current = null;
+    if (!viewport) return;
+    if (loadingHistory) {
+      armedRef.current = measureAnchors(viewport, logs);
       return;
     }
-    if (!rowsChanged) return;
     const armed = armedRef.current;
     armedRef.current = null;
-    if (armed === null) return;
-    const lastEl = viewport.querySelector(`[data-log-id="${armed.lastId}"]`);
-    const firstEl = viewport.querySelector(`[data-log-id="${armed.firstId}"]`);
-    if (lastEl instanceof HTMLElement) {
-      viewport.scrollTop += lastEl.offsetTop - armed.lastTop;
-    } else if (firstEl instanceof HTMLElement) {
-      viewport.scrollTop += firstEl.offsetTop - armed.firstTop;
+    if (pinned) {
+      if (logs.length) viewport.scrollTop = viewport.scrollHeight;
+      return;
     }
-  }, [pinned, logs]);
+    if (!armed || armed.rows === logs) return;
+    const last = viewport.querySelector(`[data-log-id="${armed.lastId}"]`);
+    const first = viewport.querySelector(`[data-log-id="${armed.firstId}"]`);
+    if (last instanceof HTMLElement)
+      viewport.scrollTop += last.offsetTop - armed.lastTop;
+    else if (first instanceof HTMLElement)
+      viewport.scrollTop += first.offsetTop - armed.firstTop;
+    if (
+      !detached &&
+      viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <=
+        AT_BOTTOM_EPSILON_PX
+    )
+      onPinnedChange(true);
+  }, [loadingHistory, pinned, logs, detached, onPinnedChange]);
 
   return (
     <div className="relative min-h-0 flex-1">
-      <ScrollArea className="h-full" viewportRef={viewportRef}>
+      <ScrollArea
+        className="h-full"
+        viewportRef={viewportRef}
+        onViewportScroll={(event) => handleScroll(event.currentTarget)}
+      >
         <div className="px-2 py-1">
-          {logs.length === 0 ? (
-            <div className="p-6 font-mono text-[var(--ls-fg-faint)]">
-              no logs match the current filters
+          {!logs.length ? (
+            <div
+              role="status"
+              className="p-6 font-mono text-[var(--ls-fg-faint)]"
+            >
+              {seeded
+                ? 'no logs match the current filters'
+                : failures
+                  ? 'Unable to load logs.'
+                  : 'Loading logs…'}
             </div>
           ) : (
             logs.map((log) => {

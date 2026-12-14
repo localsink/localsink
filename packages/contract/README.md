@@ -49,4 +49,5 @@ const page = (await res.json()) as LogPage;
 
 Use `import type` for API models from `@localsink/contract`. The
 `@localsink/contract/wire` entry exports the cursor codec and license key
-normalizer without loading the schema runtime.
+normalizer without loading the schema runtime. Use `encodeIdCursor(id)` for
+`order=id` windows and `encodeCursor(row)` for the default timestamp ordering.

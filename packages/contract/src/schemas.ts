@@ -50,6 +50,10 @@ const multiValueFilter = (description: string) =>
 
 export const logsQuerySchema = z
   .object({
+    order: z.literal('id').optional().meta({
+      description:
+        'Use insertion order (id DESC) for newest and cursor pages. Defaults to timestamp DESC, id DESC. Keep the same order across pages. after_id always returns id ASC.',
+    }),
     service_name: multiValueFilter(
       'Filter logs by one or more service names (repeat the param, pass an array, or comma-separate). Matches any listed service.',
     ),

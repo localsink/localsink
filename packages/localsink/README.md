@@ -195,11 +195,14 @@ comma-separate them, e.g. `level=warn,error`), which are OR-ed.
 | `to`           | Epoch ms, exclusive upper bound on `timestamp`.                        |
 | `q`            | FTS5 free-text query — see below.                                      |
 | `limit`        | Max rows returned (default `50`, max `500`).                           |
+| `order`        | Set to `id` to browse in insertion order, newest ID first.             |
 | `cursor`       | Opaque keyset cursor from a prior response's `next_cursor`.            |
 | `offset`       | Numeric offset.                                                        |
 | `after_id`     | Forward-poll watermark: return only rows with `id > after_id`, id-ASC. |
 
 `cursor`, `offset`, and `after_id` are **pairwise mutually exclusive**.
+
+The viewer uses `order=id` so late-arriving events appear at the live edge even when their timestamps are older. Use the same ordering and filters for every cursor page. The viewer still displays each event's original timestamp.
 
 Default mode orders by `(timestamp DESC, id DESC)` and returns `next_cursor` for pagination back in time. `after_id` mode orders by `id ASC` for live-tail polling; `next_cursor` is always `null` and the client derives the next watermark from `data.at(-1).id`. Use `has_more` (not `next_cursor`) to detect truncation in `after_id` mode.
 
