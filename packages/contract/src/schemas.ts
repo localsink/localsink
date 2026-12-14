@@ -10,7 +10,9 @@ const errorPayloadSchema = z.looseObject({
 
 export const ingestPayloadSchema = z.object({
   service_name: z.string(),
-  timestamp: z.number().int(),
+  // Epoch milliseconds. Logs dated before 1970 are almost certainly a unit or
+  // clock error, and a negative value can't round-trip through a cursor.
+  timestamp: z.number().int().nonnegative(),
   level: z.string(),
   message: z.string(),
   trace_id: z.string().nullable().optional(),
@@ -26,7 +28,9 @@ export type IngestPayload = z.infer<typeof ingestPayloadSchema>;
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 500;
-const CURSOR_REGEX = /^(\d+):(\d+)$/;
+// The timestamp may be signed: ingestion rejects negative timestamps, but rows
+// stored before that rule must stay reachable when paging back in time.
+const CURSOR_REGEX = /^(-?\d+):(\d+)$/;
 
 // Keyset cursor codec. The encoding is a wire-format detail owned by the
 // contract: everything that mints or parses a cursor (server pagination, the

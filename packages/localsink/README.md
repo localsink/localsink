@@ -176,7 +176,7 @@ All endpoints return JSON. Request bodies are validated against the [`@localsink
 
 ### `POST /api/logs`
 
-Ingest a single log. Body must match `ingestPayloadSchema`. Returns `201` with an empty body. The only endpoint open to other origins, so browser apps can send logs.
+Ingest a single log. Body must match `ingestPayloadSchema`. Returns `201` with an empty body. `timestamp` is epoch milliseconds and must be `0` or later; a negative value returns `400`. The only endpoint open to other origins, so browser apps can send logs.
 
 ### `GET /api/logs`
 

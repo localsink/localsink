@@ -166,6 +166,24 @@ describe('GET /api/logs', () => {
       });
     });
 
+    it('pages through rows stored with negative timestamps before ingestion rejected them', async () => {
+      const { app, db } = await createTestApp();
+      // Written directly: the HTTP route no longer accepts these.
+      for (const timestamp of [-2, -1, 5])
+        await db.createLog({ ...minimalPayload, timestamp });
+      const ids: number[] = [];
+      let url = '/api/logs?limit=1';
+      for (;;) {
+        const res = await app.request(url);
+        expect(res.status).toBe(200);
+        const page = logPageSchema.parse(await res.json());
+        ids.push(...page.data.map((row) => row.id));
+        if (page.next_cursor === null) break;
+        url = `/api/logs?limit=1&cursor=${page.next_cursor}`;
+      }
+      expect(ids).toEqual([3, 2, 1]);
+    });
+
     it('returns 400 when both cursor and offset are provided', async () => {
       const { app } = await createTestApp();
       const res = await app.request('/api/logs?cursor=1000:1&offset=10');
@@ -421,6 +439,19 @@ describe('POST /api/logs', () => {
       body: JSON.stringify({ ...minimalPayload, attributes: 'not-an-object' }),
     });
     expect(res.status).toBe(400);
+  });
+
+  it('accepts the epoch and rejects timestamps before it', async () => {
+    const { app, db } = await createTestApp();
+    const post = (timestamp: number) =>
+      app.request('/api/logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...minimalPayload, timestamp }),
+      });
+    expect((await post(0)).status).toBe(201);
+    expect((await post(-1)).status).toBe(400);
+    expect((await db.findLogs({ limit: 10 })).data).toHaveLength(1);
   });
 
   it('returns 400 when error is not an object', async () => {

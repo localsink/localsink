@@ -53,7 +53,7 @@ await client.log({
 
 | Field        | Type                                     | Notes                                           |
 | ------------ | ---------------------------------------- | ----------------------------------------------- |
-| `timestamp`  | `number`                                 | Epoch milliseconds.                             |
+| `timestamp`  | `number`                                 | Epoch milliseconds, `0` or later.               |
 | `level`      | `string`                                 | Free-form (`info`, `error`, …); no enum.        |
 | `message`    | `string`                                 | Required, but may be empty.                     |
 | `trace_id`   | `string \| null`                         | Optional.                                       |
