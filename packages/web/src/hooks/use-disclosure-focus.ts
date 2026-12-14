@@ -6,6 +6,9 @@ import type { LogRow } from '@localsink/contract';
 const DISCLOSURE = 'button[data-disclosure]';
 
 function navigate(event: KeyboardEvent<HTMLDivElement>) {
+  // Leave modified keys to the browser and OS: selection, scrolling and
+  // history shortcuts all use Shift, Alt, Ctrl or Cmd with these keys.
+  if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
   const button = event.target;
   if (!(button instanceof HTMLButtonElement) || !button.matches(DISCLOSURE))
     return;
@@ -28,8 +31,12 @@ function navigate(event: KeyboardEvent<HTMLDivElement>) {
     default:
       return;
   }
+  // At either end of the mounted window the key keeps its native behaviour
+  // and scrolls the list, which can load more history.
+  const next = target?.querySelector<HTMLButtonElement>(DISCLOSURE);
+  if (!next) return;
   event.preventDefault();
-  target?.querySelector<HTMLButtonElement>(DISCLOSURE)?.focus();
+  next.focus();
 }
 
 export function useDisclosureFocus(rows: LogRow[], stale: boolean) {
