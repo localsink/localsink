@@ -62,7 +62,7 @@ await client.log({
 | `error`      | `{ message?, stack?, type?, … } \| null` | Structured error; arbitrary extra keys allowed. |
 | `attributes` | `Record<string, unknown> \| null`        | Free-form structured data; FTS-searchable.      |
 
-`log` resolves to `void` and **never rejects** — `@localsink/http` swallows transport failures so localsink being down can't break your application.
+`log` resolves to `void` and **never rejects** — `@localsink/http` swallows transport failures so localsink being down can't break your application. The same applies to a log the server rejects, such as one with a negative `timestamp`: it is dropped without an error.
 
 ### Types
 
