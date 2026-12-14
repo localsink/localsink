@@ -1,9 +1,3 @@
-import {
-  licenseActivationSchema,
-  licenseStatusSchema,
-  logMetaSchema,
-  logPageSchema,
-} from '@localsink/contract';
 import type {
   LicenseActivation,
   LicenseStatus,
@@ -37,16 +31,19 @@ function buildQuery(query: LogQuery): string {
   return params.toString();
 }
 
-// signal comes from TanStack Query's queryFn context so superseded fetches
-// (filter change, unmount) abort at the network layer instead of racing on.
-async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
-  const response = await fetch(url, { signal: signal ?? null });
-  if (!response.ok) {
+// The CLI ships both ends of this contract together. Verify full response
+// shapes in contract tests and check the pagination invariants at runtime.
+async function request<T>(url: string, init: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  if (!response.ok)
     throw new Error(
       `Request failed: ${response.status} ${response.statusText}`,
     );
-  }
-  return response.json();
+  const body: unknown = await response.json();
+  if (typeof body !== 'object' || body === null || Array.isArray(body))
+    throw new Error('Expected a JSON object');
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Trusted same-version API boundary.
+  return body as T;
 }
 
 export async function fetchLogs(
@@ -54,52 +51,53 @@ export async function fetchLogs(
   signal?: AbortSignal,
 ): Promise<LogPage> {
   const search = buildQuery(query);
-  const body = await getJson(`/api/logs${search ? `?${search}` : ''}`, signal);
-  return logPageSchema.parse(body);
-}
-
-export async function fetchMeta(signal?: AbortSignal): Promise<LogMeta> {
-  return logMetaSchema.parse(await getJson('/api/logs/meta', signal));
-}
-
-async function send(
-  url: string,
-  method: 'PUT' | 'POST' | 'DELETE',
-  body?: unknown,
-): Promise<unknown> {
-  const response = await fetch(url, {
-    method,
-    ...(body === undefined
-      ? {}
-      : {
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }),
-  });
-  if (!response.ok) {
-    throw new Error(
-      `Request failed: ${response.status} ${response.statusText}`,
-    );
-  }
-  return response.json();
-}
-
-export async function fetchLicense(
-  signal?: AbortSignal,
-): Promise<LicenseStatus> {
-  return licenseStatusSchema.parse(await getJson('/api/license', signal));
-}
-
-export async function activateLicense(key: string): Promise<LicenseActivation> {
-  return licenseActivationSchema.parse(
-    await send('/api/license', 'PUT', { key }),
+  const page = await request<LogPage>(
+    `/api/logs${search ? `?${search}` : ''}`,
+    { signal: signal ?? null },
   );
+  if (
+    !Array.isArray(page.data) ||
+    typeof page.has_more !== 'boolean' ||
+    (page.next_cursor !== null && typeof page.next_cursor !== 'string') ||
+    (page.has_more && !page.data.length)
+  ) {
+    throw new Error('Invalid log page');
+  }
+  // A malformed page must never stall a drain or introduce duplicate keys.
+  let previous = query.after_id;
+  for (const row of page.data) {
+    if (
+      !Number.isSafeInteger(row.id) ||
+      row.id <= 0 ||
+      (previous !== undefined && row.id <= previous)
+    ) {
+      throw new Error('Invalid log order');
+    }
+    if (query.after_id !== undefined) previous = row.id;
+  }
+  return page;
 }
 
-export async function checkLicense(): Promise<LicenseStatus> {
-  return licenseStatusSchema.parse(await send('/api/license/check', 'POST'));
+export function fetchMeta(signal?: AbortSignal) {
+  return request<LogMeta>('/api/logs/meta', { signal: signal ?? null });
 }
 
-export async function removeLicense(): Promise<LicenseStatus> {
-  return licenseStatusSchema.parse(await send('/api/license', 'DELETE'));
+export function fetchLicense(signal?: AbortSignal) {
+  return request<LicenseStatus>('/api/license', { signal: signal ?? null });
+}
+
+export function activateLicense(key: string) {
+  return request<LicenseActivation>('/api/license', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key }),
+  });
+}
+
+export function checkLicense() {
+  return request<LicenseStatus>('/api/license/check', { method: 'POST' });
+}
+
+export function removeLicense() {
+  return request<LicenseStatus>('/api/license', { method: 'DELETE' });
 }

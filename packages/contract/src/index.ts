@@ -1,6 +1,5 @@
+export { decodeCursor, encodeCursor } from './wire.ts';
 export {
-  decodeCursor,
-  encodeCursor,
   ingestPayloadSchema,
   type IngestPayload,
   logsQuerySchema,

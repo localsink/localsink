@@ -29,6 +29,10 @@
       "@localsink/source": "./src/index.ts",
       "default": "./dist/index.mjs"
     },
+    "./wire": {
+      "@localsink/source": "./src/wire.ts",
+      "default": "./dist/wire.mjs"
+    },
     "./package.json": "./package.json",
     "./fixtures": {
       "@localsink/source": "./src/fixtures/index.ts"
@@ -37,6 +41,7 @@
   "publishConfig": {
     "exports": {
       ".": "./dist/index.mjs",
+      "./wire": "./dist/wire.mjs",
       "./package.json": "./package.json"
     }
   },

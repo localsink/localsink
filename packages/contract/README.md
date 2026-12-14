@@ -44,3 +44,9 @@ const page = (await res.json()) as LogPage;
 | `logMetaSchema`       | `LogMeta`       | Response of `GET /api/logs/meta`                      |
 
 `logsQuerySchema` enforces that `cursor`, `offset`, and `after_id` are pairwise mutually exclusive — passing any two raises a validation error.
+
+## Browser imports
+
+Use `import type` for API models from `@localsink/contract`. The
+`@localsink/contract/wire` entry exports the cursor codec and license key
+normalizer without loading the schema runtime.

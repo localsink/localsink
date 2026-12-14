@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { LICENSE_KEY_REGEX } from './wire.ts';
+
 const errorPayloadSchema = z.looseObject({
   message: z.string().optional(),
   stack: z.string().optional(),
@@ -31,22 +33,6 @@ const MAX_LIMIT = 500;
 // The timestamp may be signed: ingestion rejects negative timestamps, but rows
 // stored before that rule must stay reachable when paging back in time.
 const CURSOR_REGEX = /^(-?\d+):(\d+)$/;
-
-// Keyset cursor codec. The encoding is a wire-format detail owned by the
-// contract: everything that mints or parses a cursor (server pagination, the
-// web tail's window slide, the MSW pseudo-backend) goes through these two
-// functions instead of assuming "<timestamp>:<id>".
-export function encodeCursor(row: { timestamp: number; id: number }): string {
-  return `${String(row.timestamp)}:${String(row.id)}`;
-}
-
-export function decodeCursor(cursor: string): {
-  timestamp: number;
-  id: number;
-} {
-  const [tsStr = '', idStr = ''] = cursor.split(':');
-  return { timestamp: Number(tsStr), id: Number(idStr) };
-}
 
 const multiValueFilter = (description: string) =>
   z
@@ -221,11 +207,6 @@ export const logMetaSchema = z.object({
 export type LogMeta = z.infer<typeof logMetaSchema>;
 
 // ── License (/api/license) ─────────────────────────────────────────────────
-
-// The shape of a license key: the lowercase UUID the licensing service mints.
-// Structural only — whether the key exists is the licensing service's call.
-const LICENSE_KEY_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 // PUT /api/license. Trimmed and lowercased before the shape check, so a key
 // pasted with stray whitespace or in uppercase still activates.

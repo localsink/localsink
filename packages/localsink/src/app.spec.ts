@@ -13,6 +13,7 @@ import { setupServer } from 'msw/node';
 import {
   licenseActivationSchema,
   licenseStatusSchema,
+  logMetaSchema,
   logPageSchema,
 } from '@localsink/contract';
 
@@ -470,7 +471,7 @@ describe('GET /api/logs/meta', () => {
     const { app } = await createTestApp();
     const res = await app.request('/api/logs/meta');
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({
+    expect(logMetaSchema.parse(await res.json())).toEqual({
       total: 0,
       services: [],
       levels: [],
@@ -495,7 +496,7 @@ describe('GET /api/logs/meta', () => {
     });
     const res = await app.request('/api/logs/meta');
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toMatchObject({
+    expect(logMetaSchema.parse(await res.json())).toMatchObject({
       total: 2,
       services: ['auth', 'payments'],
       levels: ['error', 'info'],
@@ -511,7 +512,7 @@ describe('GET /api/logs/meta', () => {
     const { app } = await createTestApp();
     const res = await app.request('/api/logs/meta');
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toMatchObject({
+    expect(logMetaSchema.parse(await res.json())).toMatchObject({
       total: expect.any(Number),
     });
   });

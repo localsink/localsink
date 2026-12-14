@@ -1,13 +1,21 @@
+import { worker } from '@/mocks/browser.ts';
+import { communityLicense } from '@/mocks/handlers.ts';
+import { http, HttpResponse } from 'msw/http';
 import { expect, test } from 'vitest';
 
+import {
+  logPageSchema,
+  logMetaSchema,
+  licenseStatusSchema,
+  licenseActivationSchema,
+} from '@localsink/contract';
 import { sampleLogs } from '@localsink/contract/fixtures';
 
-import { fetchLogs, fetchMeta } from './api.ts';
+import * as api from './api.ts';
 
-// These drive the real api client against the MSW pseudo-backend (handlers.ts),
-// so they cover filter/search/pagination/meta end-to-end. Expectations are
-// derived from sampleLogs so the specs survive dataset edits. fetchLogs/fetchMeta
-// run the contract zod schema, so a passing parse also asserts wire conformance.
+// Exercise the shared schemas on successful responses without importing them in production.
+const fetchLogs = async (...args: Parameters<typeof api.fetchLogs>) =>
+  logPageSchema.parse(await api.fetchLogs(...args));
 
 const expectedServices = [
   ...new Set(sampleLogs.map((log) => log.service_name)),
@@ -15,7 +23,7 @@ const expectedServices = [
 const expectedLevels = [...new Set(sampleLogs.map((log) => log.level))];
 
 test('meta reports totals and the distinct facet values', async () => {
-  const meta = await fetchMeta();
+  const meta = logMetaSchema.parse(await api.fetchMeta());
 
   expect(meta.total).toBe(sampleLogs.length);
   expect(meta.services).toEqual(expectedServices);
@@ -95,4 +103,65 @@ test('limit pages with a cursor that yields a disjoint next page', async () => {
   const page2 = await fetchLogs({ limit: 10, cursor });
   const firstPageIds = new Set(page1.data.map((row) => row.id));
   expect(page2.data.some((row) => firstPageIds.has(row.id))).toBe(false);
+});
+
+test('rejects an empty truncated page and a non-advancing forward page', async () => {
+  worker.use(
+    http.get('/api/logs', () =>
+      HttpResponse.json({ data: [], has_more: true, next_cursor: null }),
+    ),
+  );
+  await expect(api.fetchLogs({ after_id: 10 })).rejects.toThrow(
+    'Invalid log page',
+  );
+  worker.use(
+    http.get('/api/logs', () =>
+      HttpResponse.json({
+        data: [{ id: 10 }],
+        has_more: false,
+        next_cursor: null,
+      }),
+    ),
+  );
+  await expect(api.fetchLogs({ after_id: 10 })).rejects.toThrow(
+    'Invalid log order',
+  );
+});
+
+test('checks license reads, failed activation, refresh and removal against the shared contract', async () => {
+  worker.use(
+    http.put('/api/license', () =>
+      HttpResponse.json({
+        outcome: 'rejected',
+        reason: 'not_found',
+        status: communityLicense,
+      }),
+    ),
+    http.post('/api/license/check', () => HttpResponse.json(communityLicense)),
+    http.delete('/api/license', () => HttpResponse.json(communityLicense)),
+  );
+  expect(licenseStatusSchema.parse(await api.fetchLicense())).toEqual(
+    communityLicense,
+  );
+  const result = licenseActivationSchema.parse(
+    await api.activateLicense('0f8fad5b-d9cb-469f-a165-70867728950e'),
+  );
+  expect(result.reason).toBe('not_found');
+  expect(licenseStatusSchema.parse(await api.checkLicense())).toEqual(
+    communityLicense,
+  );
+  expect(licenseStatusSchema.parse(await api.removeLicense())).toEqual(
+    communityLicense,
+  );
+});
+
+test('rejects non-objects, invalid JSON and HTTP failures', async () => {
+  for (const [response, error] of [
+    [HttpResponse.json(null), 'Expected a JSON object'],
+    [HttpResponse.text('invalid'), SyntaxError],
+    [new HttpResponse(null, { status: 500 }), 'Request failed: 500'],
+  ] as const) {
+    worker.use(http.get('/api/logs', () => response));
+    await expect(api.fetchLogs()).rejects.toThrow(error);
+  }
 });

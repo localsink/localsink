@@ -31,3 +31,11 @@ The dev server proxies `/api` and `/mcp` to a localsink server on `:3000`
 logs, and `pnpm --filter localsink emit` streams new ones for the live tail.
 
 Browser-level end-to-end tests live in [`@localsink/e2e`](../e2e).
+
+## Browser contract
+
+The CLI bundles this UI with its matching server. The API client trusts that
+versioned contract, checks HTTP failures and pagination invariants, and leaves
+full schema checks to tests. Keep production value imports confined to
+`@localsink/contract/wire`. The Vite build checks browser chunks for Zod and
+dynamic function construction.
