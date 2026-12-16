@@ -24,14 +24,15 @@ To run it from a clone of the repository, see
 
 Flags win over the environment, which wins over the default.
 
-| Flag              | Env                     | Default             | Description                                                            |
-| ----------------- | ----------------------- | ------------------- | ---------------------------------------------------------------------- |
-| `--port`, `-p`    | `PORT`                  | `3000`              | HTTP port to bind.                                                     |
-| `--host`          | `HOST`                  | `127.0.0.1`         | Address to bind.                                                       |
-| `--db`, `-d`      | `DB_FILE_NAME`          | `file:localsink.db` | Path to the SQLite database file.                                      |
-| `--version`, `-v` | —                       | —                   | Print the version.                                                     |
-| `--help`, `-h`    | —                       | —                   | Print usage.                                                           |
-| —                 | `LOCALSINK_LICENSE_KEY` | —                   | Commercial license key. See [Commercial license](#commercial-license). |
+| Flag              | Env                     | Default             | Description                                                                          |
+| ----------------- | ----------------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `--port`, `-p`    | `PORT`                  | `3000`              | HTTP port to bind.                                                                   |
+| `--host`          | `HOST`                  | `127.0.0.1`         | Address to bind.                                                                     |
+| `--ingest-origin` | —                       | localhost only      | Another origin whose web pages may send logs. Repeatable. See [Browsers](#browsers). |
+| `--db`, `-d`      | `DB_FILE_NAME`          | `file:localsink.db` | Path to the SQLite database file.                                                    |
+| `--version`, `-v` | —                       | —                   | Print the version.                                                                   |
+| `--help`, `-h`    | —                       | —                   | Print usage.                                                                         |
+| —                 | `LOCALSINK_LICENSE_KEY` | —                   | Commercial license key. See [Commercial license](#commercial-license).               |
 
 A `.env` file in the working directory is auto-loaded via `process.loadEnvFile()`.
 
@@ -78,16 +79,30 @@ proxy settings at startup, before localsink loads `.env`.
 
 ### Browsers
 
-Your logs shouldn't be readable by whatever website you happen to have open, so
-only `POST /api/logs` is shared with other origins (via CORS), so browser apps
-can send logs. Every other route answers web pages on its own origin only, and
-a form-style write (a form post, or a `text/plain` or bodyless `fetch`) from a
-page on another origin gets `403` from Hono's
+Your logs shouldn't be readable or writable by whatever website you happen to
+have open. Only `POST /api/logs` is shared with other origins (via CORS), and
+only with pages on `localhost`, `127.0.0.1` or `[::1]`, on any port, so your
+browser apps can send logs. A page anywhere else gets `403`, because an agent
+may later read what it sends. That includes a page on a custom host name or
+network address, even localsink's own. `/mcp` applies the same rule, without
+CORS.
+
+To let a browser app somewhere else send logs, trust its exact origin. Repeat
+the flag for more than one. It can only send logs, not read them:
+
+```sh
+npx localsink --ingest-origin https://myapp.test
+```
+
+Every other route answers web pages on its own origin only, and a form-style
+write (a form post, or a `text/plain` or bodyless `fetch`) from a page on
+another origin gets `403` from Hono's
 [CSRF middleware](https://hono.dev/docs/middleware/builtin/csrf). Requests that
-don't come from a browser (the transports, MCP clients) are unaffected, as long
-as they send a JSON `Content-Type`. The middleware treats a request with no
-`Content-Type` as `text/plain`, so a bodyless `curl -X POST` or `-X DELETE`
-also gets `403` unless you add `-H 'Content-Type: application/json'`.
+don't come from a browser (the transports, MCP clients) are unaffected, as
+long as they send a JSON `Content-Type`. The middleware treats a request with
+no `Content-Type` as `text/plain`, so a bodyless `curl -X POST` or `-X DELETE`
+to `/api` also gets `403` unless you add
+`-H 'Content-Type: application/json'`.
 
 Responses also carry Hono's
 [secure headers](https://hono.dev/docs/middleware/builtin/secure-headers), so
@@ -125,13 +140,14 @@ which wraps this and registers teardown for you.
 
 ### `startServer(options): Promise<ServerHandle>`
 
-| Option       | Type              | Description                                                                                                         |
-| ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `port`       | `number`          | Port to bind. `0` lets the OS pick a free one.                                                                      |
-| `host`       | `string?`         | Address to bind (default `127.0.0.1`). See [Reaching localsink from elsewhere](#reaching-localsink-from-elsewhere). |
-| `dbFileName` | `string`          | libSQL database file, e.g. `file:localsink.db` or `:memory:`.                                                       |
-| `staticDir`  | `string?`         | Directory holding a built SPA. Omit to serve the API and MCP endpoints.                                             |
-| `license`    | `LicenseManager?` | From `openLicenseManager`. Serves the [license routes](#license-routes); the server closes it on shutdown.          |
+| Option          | Type              | Description                                                                                                         |
+| --------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `port`          | `number`          | Port to bind. `0` lets the OS pick a free one.                                                                      |
+| `host`          | `string?`         | Address to bind (default `127.0.0.1`). See [Reaching localsink from elsewhere](#reaching-localsink-from-elsewhere). |
+| `dbFileName`    | `string`          | libSQL database file, e.g. `file:localsink.db` or `:memory:`.                                                       |
+| `ingestOrigins` | `string[]?`       | Origins, besides localhost ones, whose web pages may send logs. See [Browsers](#browsers).                          |
+| `staticDir`     | `string?`         | Directory holding a built SPA. Omit to serve the API and MCP endpoints.                                             |
+| `license`       | `LicenseManager?` | From `openLicenseManager`. Serves the [license routes](#license-routes); the server closes it on shutdown.          |
 
 Resolves to a `ServerHandle`:
 
@@ -176,7 +192,7 @@ All endpoints return JSON. Request bodies are validated against the [`@localsink
 
 ### `POST /api/logs`
 
-Ingest a single log. Body must match `ingestPayloadSchema`. Returns `201` with an empty body. `timestamp` is epoch milliseconds and must be `0` or later; a negative value returns `400`. The only endpoint open to other origins, so browser apps can send logs.
+Ingest a single log. Body must match `ingestPayloadSchema`. Returns `201` with an empty body. `timestamp` is epoch milliseconds and must be `0` or later; a negative value returns `400`. The only endpoint open to other origins, so browser apps on localhost can send logs. See [Browsers](#browsers).
 
 ### `GET /api/logs`
 
@@ -258,10 +274,10 @@ error.
 
 ## MCP endpoint
 
-`ALL /mcp` exposes a [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP, with three tools mirroring the REST API:
+`ALL /mcp` exposes a [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP, with three read-only tools mirroring the REST API:
 
-- `describe_logs` → same as `GET /api/logs/meta`
-- `search_logs` → same as `GET /api/logs`
+- `describe_logs` → same as `GET /api/logs/meta`, plus the current time
+- `search_logs` → same as `GET /api/logs`, but returns 20 logs by default (at most 100), shortens long values, and rejects unknown arguments. `service_name` and `level` match names exactly, commas included, so pass an array for several
 - `get_log_by_id` → same as `GET /api/logs/:id`
 
 Point an MCP client that supports Streamable HTTP at `http://localhost:3000/mcp` to let an LLM search your logs. With Claude Code:

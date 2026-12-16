@@ -25,6 +25,8 @@ export interface StartServerOptions {
   dbFileName: string;
   /** Directory holding the built SPA. Omitted in dev, where Vite serves it. */
   staticDir?: string;
+  /** See `CreateAppOptions.ingestOrigins`. */
+  ingestOrigins?: string[];
   /**
    * Serves /api/license. The server takes ownership: it is closed with the
    * server, or straight away if startup fails.
@@ -120,6 +122,7 @@ export async function startServer(
         ? { allowedHosts: LOOPBACK_HOSTNAMES }
         : {}),
       ...(license ? { license } : {}),
+      ingestOrigins: options.ingestOrigins ?? [],
     });
     server = serve({ fetch: app.fetch, port, hostname: host });
     // A failed bind emits 'error' in place of 'listening'; `once` rejects on
