@@ -121,6 +121,12 @@ claude mcp add --transport http localsink http://localhost:3000/mcp
 
 Any other MCP client that supports Streamable HTTP can use the same URL.
 
+If your agent uses a hosted model, the logs it reads are sent to that model's
+provider, including any secrets in them. Logs can also hold text written by
+outsiders, such as a request URL, that tries to give your agent instructions.
+localsink tells the agent to treat logs as data, but a model can ignore that, so
+have your agent ask before it runs commands or sends data anywhere.
+
 The endpoint exposes three tools, which use the same query layer as the UI:
 
 | Tool            | What it does                                                                         |

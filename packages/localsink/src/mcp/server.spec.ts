@@ -86,6 +86,7 @@ describe('MCP server', () => {
         arguments: {},
       });
       expect(parseJsonResult(result.content)).toEqual({
+        now: expect.any(Number),
         total: 0,
         services: [],
         levels: [],
@@ -267,6 +268,97 @@ describe('MCP server', () => {
         ],
       });
     });
+  });
+
+  it.each([{ servce_name: 'auth' }, { after_id: null }, { from: null }])(
+    'rejects the search arguments %j instead of searching more widely',
+    async (args) => {
+      const { client } = await connectedClient();
+      const result = await client.callTool({
+        name: 'search_logs',
+        arguments: args,
+      });
+      expect(result.isError).toBe(true);
+    },
+  );
+
+  it('matches a name holding a comma exactly, alone or in an array', async () => {
+    const { client, db } = await connectedClient();
+    for (const name of ['worker,eu', 'worker', 'eu']) {
+      await db.createLog({ ...minimalLog, service_name: name, level: name });
+    }
+    for (const args of [
+      { service_name: 'worker,eu' },
+      { level: ['worker,eu'] },
+    ]) {
+      const result = await client.callTool({
+        name: 'search_logs',
+        arguments: args,
+      });
+      expect(parseJsonResult(result.content).data).toEqual([
+        expect.objectContaining({ service_name: 'worker,eu' }),
+      ]);
+    }
+  });
+
+  it('keeps text valid when it shortens in the middle of an emoji', async () => {
+    const { client, db } = await connectedClient();
+    await db.createLog({ ...minimalLog, message: `${'a'.repeat(499)}💡💡` });
+    const result = await client.callTool({
+      name: 'search_logs',
+      arguments: {},
+    });
+    const [log] = parseJsonResult(result.content).data;
+    expect(log.message).toContain('[truncated');
+    expect(log.message.isWellFormed()).toBe(true);
+  });
+
+  it('does not offer tool list changes, which never happen', async () => {
+    const { client } = await connectedClient();
+    expect(client.getServerCapabilities()?.tools).toEqual({
+      listChanged: false,
+    });
+  });
+
+  it('rejects filters on describe_logs instead of ignoring them', async () => {
+    const { client } = await connectedClient();
+    const result = await client.callTool({
+      name: 'describe_logs',
+      arguments: { level: 'fatal' },
+    });
+    expect(result.isError).toBe(true);
+  });
+
+  it('shortens long values in search results only', async () => {
+    const { client, db } = await connectedClient();
+    const stack = 'x'.repeat(5000);
+    await db.createLog({ ...minimalLog, error: { stack } });
+    const found = await client.callTool({ name: 'search_logs', arguments: {} });
+    const whole = await client.callTool({
+      name: 'get_log_by_id',
+      arguments: { id: 1 },
+    });
+    expect(parseJsonResult(found.content).data[0].error.stack).toMatch(
+      /^x{500}… \[truncated/,
+    );
+    expect(parseJsonResult(whole.content).error.stack).toBe(stack);
+  });
+
+  it('keeps database errors from the model', async () => {
+    const { client, db } = await connectedClient();
+    const print = vi.spyOn(console, 'error').mockReturnValue();
+    onTestFinished(() => print.mockRestore());
+    db.close();
+    for (const [name, args] of [
+      ['describe_logs', {}],
+      ['search_logs', {}],
+      ['get_log_by_id', { id: 1 }],
+    ] as const) {
+      const result = await client.callTool({ name, arguments: args });
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).not.toMatch(/select/i);
+    }
+    expect(print).toHaveBeenCalledTimes(3);
   });
 
   describe('get_log_by_id', () => {

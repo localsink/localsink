@@ -78,16 +78,23 @@ proxy settings at startup, before localsink loads `.env`.
 
 ### Browsers
 
-Your logs shouldn't be readable by whatever website you happen to have open, so
-only `POST /api/logs` is shared with other origins (via CORS), so browser apps
-can send logs. Every other route answers web pages on its own origin only, and
-a form-style write (a form post, or a `text/plain` or bodyless `fetch`) from a
-page on another origin gets `403` from Hono's
+Your logs shouldn't be readable or writable by whatever website you happen to
+have open. Only `POST /api/logs` is shared with other origins (via CORS), and
+only with pages on `localhost`, `127.0.0.1` or `[::1]`, on any port, so your
+browser apps can send logs. A page anywhere else gets `403`, because an agent
+may later read what it sends. That includes a page on a custom host name or
+network address, even localsink's own. `/mcp` applies the same rule, without
+CORS.
+
+Every other route answers web pages on its own origin only, and a form-style
+write (a form post, or a `text/plain` or bodyless `fetch`) from a page on
+another origin gets `403` from Hono's
 [CSRF middleware](https://hono.dev/docs/middleware/builtin/csrf). Requests that
-don't come from a browser (the transports, MCP clients) are unaffected, as long
-as they send a JSON `Content-Type`. The middleware treats a request with no
-`Content-Type` as `text/plain`, so a bodyless `curl -X POST` or `-X DELETE`
-also gets `403` unless you add `-H 'Content-Type: application/json'`.
+don't come from a browser (the transports, MCP clients) are unaffected, as
+long as they send a JSON `Content-Type`. The middleware treats a request with
+no `Content-Type` as `text/plain`, so a bodyless `curl -X POST` or `-X DELETE`
+to `/api` also gets `403` unless you add
+`-H 'Content-Type: application/json'`.
 
 Responses also carry Hono's
 [secure headers](https://hono.dev/docs/middleware/builtin/secure-headers), so
@@ -176,7 +183,7 @@ All endpoints return JSON. Request bodies are validated against the [`@localsink
 
 ### `POST /api/logs`
 
-Ingest a single log. Body must match `ingestPayloadSchema`. Returns `201` with an empty body. `timestamp` is epoch milliseconds and must be `0` or later; a negative value returns `400`. The only endpoint open to other origins, so browser apps can send logs.
+Ingest a single log. Body must match `ingestPayloadSchema`. Returns `201` with an empty body. `timestamp` is epoch milliseconds and must be `0` or later; a negative value returns `400`. The only endpoint open to other origins, so browser apps on localhost can send logs. See [Browsers](#browsers).
 
 ### `GET /api/logs`
 
@@ -258,10 +265,10 @@ error.
 
 ## MCP endpoint
 
-`ALL /mcp` exposes a [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP, with three tools mirroring the REST API:
+`ALL /mcp` exposes a [Model Context Protocol](https://modelcontextprotocol.io) server over Streamable HTTP, with three read-only tools mirroring the REST API:
 
-- `describe_logs` → same as `GET /api/logs/meta`
-- `search_logs` → same as `GET /api/logs`
+- `describe_logs` → same as `GET /api/logs/meta`, plus the current time
+- `search_logs` → same as `GET /api/logs`, but returns 20 logs by default (at most 100), shortens long values, and rejects unknown arguments. `service_name` and `level` match names exactly, commas included, so pass an array for several
 - `get_log_by_id` → same as `GET /api/logs/:id`
 
 Point an MCP client that supports Streamable HTTP at `http://localhost:3000/mcp` to let an LLM search your logs. With Claude Code:
