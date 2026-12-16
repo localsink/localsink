@@ -749,6 +749,39 @@ describe('cross-origin requests', () => {
     },
   );
 
+  it('lets a page on a trusted origin send logs, and only that origin', async () => {
+    const trusted = 'https://myapp.test';
+    const { app } = await createTestApp({ ingestOrigins: [trusted] });
+    for (const [origin, preflight, post] of [
+      [trusted, 204, 201],
+      ['https://myapp.test:8443', 403, 403],
+      [FOREIGN, 403, 403],
+      ['null', 403, 403],
+    ] as const) {
+      const headers = { Origin: origin, 'Content-Type': 'application/json' };
+      const asked = await app.request('/api/logs', {
+        method: 'OPTIONS',
+        headers,
+      });
+      const sent = await app.request('/api/logs', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(minimalPayload),
+      });
+      expect([origin, asked.status, sent.status]).toEqual([
+        origin,
+        preflight,
+        post,
+      ]);
+    }
+    // Trusted to write logs, not to read them over MCP.
+    const mcp = await app.request('/mcp', {
+      method: 'POST',
+      headers: { Origin: trusted },
+    });
+    expect(mcp.status).toBe(403);
+  });
+
   it("doesn't share logs with another origin", async () => {
     const { app } = await createTestApp();
     const res = await app.request('/api/logs', {

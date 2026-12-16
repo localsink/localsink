@@ -24,14 +24,15 @@ To run it from a clone of the repository, see
 
 Flags win over the environment, which wins over the default.
 
-| Flag              | Env                     | Default             | Description                                                            |
-| ----------------- | ----------------------- | ------------------- | ---------------------------------------------------------------------- |
-| `--port`, `-p`    | `PORT`                  | `3000`              | HTTP port to bind.                                                     |
-| `--host`          | `HOST`                  | `127.0.0.1`         | Address to bind.                                                       |
-| `--db`, `-d`      | `DB_FILE_NAME`          | `file:localsink.db` | Path to the SQLite database file.                                      |
-| `--version`, `-v` | —                       | —                   | Print the version.                                                     |
-| `--help`, `-h`    | —                       | —                   | Print usage.                                                           |
-| —                 | `LOCALSINK_LICENSE_KEY` | —                   | Commercial license key. See [Commercial license](#commercial-license). |
+| Flag              | Env                     | Default             | Description                                                                          |
+| ----------------- | ----------------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `--port`, `-p`    | `PORT`                  | `3000`              | HTTP port to bind.                                                                   |
+| `--host`          | `HOST`                  | `127.0.0.1`         | Address to bind.                                                                     |
+| `--ingest-origin` | —                       | localhost only      | Another origin whose web pages may send logs. Repeatable. See [Browsers](#browsers). |
+| `--db`, `-d`      | `DB_FILE_NAME`          | `file:localsink.db` | Path to the SQLite database file.                                                    |
+| `--version`, `-v` | —                       | —                   | Print the version.                                                                   |
+| `--help`, `-h`    | —                       | —                   | Print usage.                                                                         |
+| —                 | `LOCALSINK_LICENSE_KEY` | —                   | Commercial license key. See [Commercial license](#commercial-license).               |
 
 A `.env` file in the working directory is auto-loaded via `process.loadEnvFile()`.
 
@@ -86,6 +87,13 @@ may later read what it sends. That includes a page on a custom host name or
 network address, even localsink's own. `/mcp` applies the same rule, without
 CORS.
 
+To let a browser app somewhere else send logs, trust its exact origin. Repeat
+the flag for more than one. It can only send logs, not read them:
+
+```sh
+npx localsink --ingest-origin https://myapp.test
+```
+
 Every other route answers web pages on its own origin only, and a form-style
 write (a form post, or a `text/plain` or bodyless `fetch`) from a page on
 another origin gets `403` from Hono's
@@ -132,13 +140,14 @@ which wraps this and registers teardown for you.
 
 ### `startServer(options): Promise<ServerHandle>`
 
-| Option       | Type              | Description                                                                                                         |
-| ------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `port`       | `number`          | Port to bind. `0` lets the OS pick a free one.                                                                      |
-| `host`       | `string?`         | Address to bind (default `127.0.0.1`). See [Reaching localsink from elsewhere](#reaching-localsink-from-elsewhere). |
-| `dbFileName` | `string`          | libSQL database file, e.g. `file:localsink.db` or `:memory:`.                                                       |
-| `staticDir`  | `string?`         | Directory holding a built SPA. Omit to serve the API and MCP endpoints.                                             |
-| `license`    | `LicenseManager?` | From `openLicenseManager`. Serves the [license routes](#license-routes); the server closes it on shutdown.          |
+| Option          | Type              | Description                                                                                                         |
+| --------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `port`          | `number`          | Port to bind. `0` lets the OS pick a free one.                                                                      |
+| `host`          | `string?`         | Address to bind (default `127.0.0.1`). See [Reaching localsink from elsewhere](#reaching-localsink-from-elsewhere). |
+| `dbFileName`    | `string`          | libSQL database file, e.g. `file:localsink.db` or `:memory:`.                                                       |
+| `ingestOrigins` | `string[]?`       | Origins, besides localhost ones, whose web pages may send logs. See [Browsers](#browsers).                          |
+| `staticDir`     | `string?`         | Directory holding a built SPA. Omit to serve the API and MCP endpoints.                                             |
+| `license`       | `LicenseManager?` | From `openLicenseManager`. Serves the [license routes](#license-routes); the server closes it on shutdown.          |
 
 Resolves to a `ServerHandle`:
 

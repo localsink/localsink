@@ -56,6 +56,11 @@ export interface CreateAppOptions {
   /** Host names to answer requests for. Omit to answer any. */
   allowedHosts?: string[];
   /**
+   * Origins, besides localhost ones, whose web pages may send logs, such as
+   * `https://myapp.test`. Matched exactly.
+   */
+  ingestOrigins?: string[];
+  /**
    * Serves /api/license when present. Only the CLI passes one: a server
    * started from code (test-harness, e2e) never reads a key or calls the
    * licensing service.
@@ -110,8 +115,13 @@ export function createApp(database: Database, options: CreateAppOptions = {}) {
 
   app.use(csrf());
 
-  // Only log ingest is shared cross-origin, for browser apps on localhost.
+  // Only log ingest is shared cross-origin, for browser apps on localhost and
+  // the origins the user trusts.
   const ingestCors = cors({ allowMethods: ['POST'] });
+  const ingestOriginsOnly: MiddlewareHandler = async (c, next) =>
+    options.ingestOrigins?.includes(c.req.header('origin') ?? '')
+      ? next()
+      : localOriginsOnly(c, next);
 
   app.get('/api/logs/meta', async (c) => {
     const meta = await getMeta();
@@ -133,11 +143,11 @@ export function createApp(database: Database, options: CreateAppOptions = {}) {
     return c.json(log);
   });
 
-  app.options('/api/logs', localOriginsOnly, ingestCors);
+  app.options('/api/logs', ingestOriginsOnly, ingestCors);
 
   app.post(
     '/api/logs',
-    localOriginsOnly,
+    ingestOriginsOnly,
     ingestCors,
     validate('json', ingestPayloadSchema),
     async (c) => {
