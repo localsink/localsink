@@ -13,8 +13,8 @@ export function mapNestLog(log: NestLog): LogInput {
     timestamp: Date.now(),
     level: log.level,
     message,
-    trace_id: firstString(traceId, trace_id),
-    span_id: firstString(spanId, span_id),
+    trace_id: toId(traceId ?? trace_id),
+    span_id: toId(spanId ?? span_id),
     logger: log.context ?? null,
     error: log.error ?? null,
     attributes: Object.keys(rest).length > 0 ? rest : null,
@@ -39,6 +39,8 @@ function splitMessage(value: unknown): {
     : { message: JSON.stringify(value), fields };
 }
 
-function firstString(...values: unknown[]): string | null {
-  return values.find((value) => typeof value === 'string') ?? null;
+function toId(value: unknown): string | null {
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : null;
 }

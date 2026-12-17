@@ -39,6 +39,14 @@ describe('mapNestLog', () => {
     });
   });
 
+  it('converts numeric trace and span ids to strings', () => {
+    const params = { traceId: 1, spanId: 2 };
+    expect(mapNestLog({ level: 'log', message: 'hi', params })).toMatchObject({
+      trace_id: '1',
+      span_id: '2',
+    });
+  });
+
   it('turns the fields of an object message into attributes', () => {
     expect(
       mapNestLog({ level: 'log', message: { message: 'hi', userId: 1 } }),
