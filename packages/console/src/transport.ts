@@ -25,9 +25,14 @@ export function localsink(opts: TransportOptions): () => Promise<void> {
   const pending = new Set<Promise<void>>();
 
   function send(level: Level, args: unknown[]): void {
-    const p = client.log(mapConsoleArgs(level, args));
-    pending.add(p);
-    void p.then(() => pending.delete(p));
+    try {
+      const p = client.log(mapConsoleArgs(level, args));
+      pending.add(p);
+      void p.then(() => pending.delete(p));
+      keepWorkerAlive(p);
+    } catch {
+      // A console call must never throw into the application
+    }
   }
 
   const orig = {
@@ -76,4 +81,16 @@ export function localsink(opts: TransportOptions): () => Promise<void> {
     installed = false;
     await Promise.all(pending);
   };
+}
+
+// Cloudflare Workers cancels requests still in flight once a response is sent.
+function keepWorkerAlive(promise: Promise<void>): void {
+  const workers: object | undefined =
+    globalThis.process?.getBuiltinModule?.('cloudflare:workers');
+  if (workers && 'waitUntil' in workers) {
+    const { waitUntil } = workers;
+    if (typeof waitUntil === 'function') {
+      Reflect.apply(waitUntil, undefined, [promise]);
+    }
+  }
 }

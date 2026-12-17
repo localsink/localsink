@@ -232,6 +232,43 @@ describe('@localsink/console transport', () => {
     }
   });
 
+  it('does not throw when an argument cannot be formatted', async () => {
+    // The original console would throw on this argument itself
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const uninstall = localsink({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    const hostile = {
+      get id() {
+        throw new Error('nope');
+      },
+    };
+    try {
+      expect(() => console.log(hostile)).not.toThrow();
+    } finally {
+      await uninstall();
+    }
+  });
+
+  it('hands requests to waitUntil in Cloudflare Workers', async () => {
+    server.use(
+      http.post('http://localhost/api/logs', () => HttpResponse.json({})),
+    );
+    const waitUntil = vi.fn<(promise: Promise<void>) => void>();
+    const getBuiltinModule = process.getBuiltinModule.bind(process);
+    vi.spyOn(process, 'getBuiltinModule').mockImplementation((id: string) =>
+      id === 'cloudflare:workers' ? { waitUntil } : getBuiltinModule(id),
+    );
+    const uninstall = localsink({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    console.log('hello');
+    await uninstall();
+    expect(waitUntil).toHaveBeenCalledExactlyOnceWith(expect.any(Promise));
+  });
+
   it('does not throw when an argument has a circular reference', async () => {
     server.use(
       http.post('http://localhost/api/logs', () => HttpResponse.error()),
