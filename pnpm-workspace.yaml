@@ -20,6 +20,8 @@ catalog:
   '@libsql/client': ^0.18.0
   '@modelcontextprotocol/client': ^2.5.0
   '@modelcontextprotocol/server': ^2.5.0
+  '@nestjs/common': ^12.7.0
+  '@nestjs/core': ^12.7.0
   '@playwright/test': 1.66.0
   '@tailwindcss/vite': 4.3.5
   '@tanstack/react-pacer': ^0.24.1
@@ -54,6 +56,8 @@ catalog:
   publint: 0.3.25
   react: ^19.3.1
   react-dom: ^19.3.1
+  reflect-metadata: ^0.2.2
+  rxjs: ^7.8.2
   shadcn: 4.24.1
   tailwind-merge: 3.7.3
   tailwindcss: 4.3.5
@@ -71,6 +75,7 @@ catalogMode: strict
 
 catalogs:
   peer:
+    '@nestjs/common': ^12.2.0
     vitest: ^5.0.0
 
 minimumReleaseAge: 1440
