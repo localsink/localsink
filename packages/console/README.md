@@ -34,6 +34,27 @@ await uninstall();
 
 The first `Error` argument is lifted into the structured `error` field (`message`, `stack`, `type`); all arguments are joined into the `message` via `node:util.format` (so `%s` / `%d` specifiers work).
 
+## Next.js
+
+Next.js also uses port 3000 by default, so run localsink on another port:
+
+```sh
+npx localsink --port 4000
+```
+
+Then install the transport from [`instrumentation.ts`](https://nextjs.org/docs/app/guides/instrumentation), in the project root (or in `src`, if you use it):
+
+```ts
+export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { localsink } = await import('@localsink/console');
+    localsink({ serviceName: 'my-app', url: 'http://localhost:4000' });
+  }
+}
+```
+
+This sends `console.*` calls from server components and route handlers, and uncaught server errors. In development, Next.js also passes browser errors to the server, so those arrive too. Browser `console.log` calls and the request lines that Next.js prints itself are not sent.
+
 ## Options
 
 | Option        | Type     | Default                 | Description                          |
