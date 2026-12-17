@@ -79,6 +79,36 @@ describe('mapConsoleArgs', () => {
     });
   });
 
+  describe('attributes', () => {
+    it('collects the fields of plain object arguments', () => {
+      const result = mapConsoleArgs('log', ['hi', { id: 1 }, { ok: true }]);
+      expect(result.attributes).toEqual({ id: 1, ok: true });
+      expect(result.message).toBe('hi { id: 1 } { ok: true }');
+    });
+
+    it('ignores arrays, class instances and errors', () => {
+      const result = mapConsoleArgs('log', [[1], new Date(), new Error('x')]);
+      expect(result.attributes).toBeUndefined();
+    });
+  });
+
+  it('drops only the fields that cannot be serialized', () => {
+    const circular: Record<string, unknown> = {};
+    circular['self'] = circular;
+    const fields = { circular, big: 1n, id: 1 };
+    const result = mapConsoleArgs('error', [
+      fields,
+      Object.assign(new Error('boom'), fields),
+    ]);
+    expect(result.attributes).toEqual({ id: 1 });
+    expect(result.error).toEqual({
+      id: 1,
+      message: 'boom',
+      type: 'Error',
+      stack: expect.any(String),
+    });
+  });
+
   describe('timestamp', () => {
     it('sets timestamp to a number close to Date.now()', () => {
       const before = Date.now();
