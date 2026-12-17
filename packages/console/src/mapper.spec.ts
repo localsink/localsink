@@ -45,8 +45,8 @@ describe('mapConsoleArgs', () => {
       expect(result.error).toMatchObject({
         message: 'something went wrong',
         type: 'TypeError',
+        stack: expect.stringContaining('TypeError'),
       });
-      expect(result.error?.stack).toContain('TypeError');
     });
 
     it('extracts error when it is not the first argument', () => {

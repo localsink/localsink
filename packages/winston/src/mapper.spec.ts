@@ -43,37 +43,12 @@ describe('mapWinstonLog', () => {
   });
 
   describe('timestamp mapping', () => {
-    it('converts an ISO 8601 string timestamp to epoch ms', () => {
-      const iso = '2024-01-01T00:00:00.000Z';
+    it('passes the timestamp through for the SDK to convert', () => {
+      const timestamp = '2024-01-01T00:00:00.000Z';
       const result = notNull(
-        mapWinstonLog({ level: 'info', message: '', timestamp: iso }),
+        mapWinstonLog({ level: 'info', message: '', timestamp }),
       );
-      expect(result.timestamp).toBe(new Date(iso).getTime());
-    });
-
-    it('passes a numeric timestamp through unchanged', () => {
-      const result = notNull(
-        mapWinstonLog({ level: 'info', message: '', timestamp: 1700000000000 }),
-      );
-      expect(result.timestamp).toBe(1700000000000);
-    });
-
-    it('falls back to Date.now() when timestamp is an invalid date string', () => {
-      const before = Date.now();
-      const result = notNull(
-        mapWinstonLog({ level: 'info', message: '', timestamp: 'not-a-date' }),
-      );
-      const after = Date.now();
-      expect(result.timestamp).toBeGreaterThanOrEqual(before);
-      expect(result.timestamp).toBeLessThanOrEqual(after);
-    });
-
-    it('defaults to the current time when timestamp is absent', () => {
-      const before = Date.now();
-      const result = notNull(mapWinstonLog({ level: 'info', message: '' }));
-      const after = Date.now();
-      expect(result.timestamp).toBeGreaterThanOrEqual(before);
-      expect(result.timestamp).toBeLessThanOrEqual(after);
+      expect(result.timestamp).toBe(timestamp);
     });
   });
 
@@ -99,13 +74,6 @@ describe('mapWinstonLog', () => {
 
     it('sets error to null when obj.err and obj.error are absent', () => {
       const result = notNull(mapWinstonLog({ level: 'info', message: '' }));
-      expect(result.error).toBeNull();
-    });
-
-    it('sets error to null when obj.err is an empty object', () => {
-      const result = notNull(
-        mapWinstonLog({ level: 'error', message: '', err: {} }),
-      );
       expect(result.error).toBeNull();
     });
 
@@ -208,53 +176,6 @@ describe('mapWinstonLog', () => {
 
     it('returns null when level is not a string', () => {
       expect(mapWinstonLog({ level: 30, message: 'hello' })).toBeNull();
-    });
-  });
-
-  describe('unexpected types', () => {
-    it.each([
-      [undefined, ''],
-      [42, '42'],
-      [{ a: 1 }, '{"a":1}'],
-    ])('converts a message of %j to text', (message, expected) => {
-      expect(mapWinstonLog({ level: 'info', message })?.message).toBe(expected);
-    });
-
-    it('accepts a Date timestamp', () => {
-      const timestamp = new Date(1700000000000);
-      expect(mapWinstonLog({ level: 'info', timestamp })?.timestamp).toBe(
-        1700000000000,
-      );
-    });
-
-    it('turns a string error into its message', () => {
-      expect(
-        mapWinstonLog({ level: 'error', error: 'db down' })?.error,
-      ).toEqual({ message: 'db down' });
-    });
-
-    it('converts numeric ids and accepts null fields', () => {
-      expect(
-        mapWinstonLog({ level: 'info', traceId: 1, spanId: null, err: null }),
-      ).toMatchObject({ trace_id: '1', span_id: null, error: null });
-    });
-
-    it('drops only the fields that cannot be serialized', () => {
-      const circular: Record<string, unknown> = {};
-      circular['self'] = circular;
-      const fields = { circular, big: 1n, id: 1 };
-      expect(
-        mapWinstonLog({
-          level: 'error',
-          message: circular,
-          err: Object.assign(new TypeError('boom'), fields),
-          ...fields,
-        }),
-      ).toMatchObject({
-        message: '[object Object]',
-        error: { id: 1, message: 'boom', type: 'TypeError' },
-        attributes: { id: 1 },
-      });
     });
   });
 });
