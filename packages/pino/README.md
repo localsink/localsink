@@ -62,6 +62,8 @@ const app = Fastify({
 
 This sends Fastify's request logs, errors thrown in handlers, and anything you log with `request.log` or `app.log`. Logs from the same request share a `reqId` attribute.
 
+With several targets, each one only gets `info` and above by default. To see `debug` logs, set `level: 'debug'` on the logger and on each target.
+
 ## Options
 
 | Option        | Type     | Default                 | Description                          |
