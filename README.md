@@ -72,6 +72,21 @@ const logger = createLogger({
 </details>
 
 <details>
+<summary><b>NestJS</b> · <code>npm install @localsink/nestjs</code></summary>
+
+```ts
+import { NestFactory } from '@nestjs/core';
+
+import { LocalsinkLogger } from '@localsink/nestjs';
+
+const app = await NestFactory.create(AppModule, {
+  logger: new LocalsinkLogger({ serviceName: 'api' }),
+});
+```
+
+</details>
+
+<details>
 <summary><b>console</b> · <code>npm install @localsink/console</code></summary>
 
 ```ts
@@ -177,6 +192,7 @@ your logger has.
 | **Transports**                                     |                                                                                |
 | [`@localsink/pino`](packages/pino)                 | Send logs from [pino](https://github.com/pinojs/pino).                         |
 | [`@localsink/winston`](packages/winston)           | Send logs from [winston](https://github.com/winstonjs/winston).                |
+| [`@localsink/nestjs`](packages/nestjs)             | Send logs from [NestJS](https://github.com/nestjs/nest).                       |
 | [`@localsink/console`](packages/console)           | Forward `console.*` calls.                                                     |
 | [`@localsink/sdk`](packages/sdk)                   | Send logs from code, or build your own transport on top of it.                 |
 | **Custom transports**                              |                                                                                |
