@@ -38,6 +38,30 @@ logger.error({ err: new Error('boom') }, 'failed');
 
 Numeric pino levels (`10`–`60`) are mapped to `trace`/`debug`/`info`/`warn`/`error`/`fatal`. The `err` (or `error`) property becomes the structured `error` field; `traceId`/`trace_id`, `spanId`/`span_id`, and `logger` are lifted to top-level columns; any remaining bindings (e.g. `userId`) end up in `attributes` and are full-text searchable.
 
+## Fastify
+
+Fastify already logs with pino, so you only need to add the transport to its `logger` option. If your app uses port 3000, run localsink on another port, such as `npx localsink --port 4000`:
+
+```ts
+import Fastify from 'fastify';
+
+const app = Fastify({
+  logger: {
+    transport: {
+      targets: [
+        {
+          target: '@localsink/pino',
+          options: { serviceName: 'my-app', url: 'http://localhost:4000' },
+        },
+        { target: 'pino/file' }, // keeps logs in your terminal
+      ],
+    },
+  },
+});
+```
+
+This sends Fastify's request logs, errors thrown in handlers, and anything you log with `request.log` or `app.log`. Logs from the same request share a `reqId` attribute.
+
 ## Options
 
 | Option        | Type     | Default                 | Description                          |
