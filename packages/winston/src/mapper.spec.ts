@@ -206,12 +206,55 @@ describe('mapWinstonLog', () => {
       expect(mapWinstonLog({ message: 'hello' })).toBeNull();
     });
 
-    it('returns null when message is missing', () => {
-      expect(mapWinstonLog({ level: 'info' })).toBeNull();
-    });
-
     it('returns null when level is not a string', () => {
       expect(mapWinstonLog({ level: 30, message: 'hello' })).toBeNull();
+    });
+  });
+
+  describe('unexpected types', () => {
+    it.each([
+      [undefined, ''],
+      [42, '42'],
+      [{ a: 1 }, '{"a":1}'],
+    ])('converts a message of %j to text', (message, expected) => {
+      expect(mapWinstonLog({ level: 'info', message })?.message).toBe(expected);
+    });
+
+    it('accepts a Date timestamp', () => {
+      const timestamp = new Date(1700000000000);
+      expect(mapWinstonLog({ level: 'info', timestamp })?.timestamp).toBe(
+        1700000000000,
+      );
+    });
+
+    it('turns a string error into its message', () => {
+      expect(
+        mapWinstonLog({ level: 'error', error: 'db down' })?.error,
+      ).toEqual({ message: 'db down' });
+    });
+
+    it('converts numeric ids and accepts null fields', () => {
+      expect(
+        mapWinstonLog({ level: 'info', traceId: 1, spanId: null, err: null }),
+      ).toMatchObject({ trace_id: '1', span_id: null, error: null });
+    });
+
+    it('drops only the fields that cannot be serialized', () => {
+      const circular: Record<string, unknown> = {};
+      circular['self'] = circular;
+      const fields = { circular, big: 1n, id: 1 };
+      expect(
+        mapWinstonLog({
+          level: 'error',
+          message: circular,
+          err: Object.assign(new TypeError('boom'), fields),
+          ...fields,
+        }),
+      ).toMatchObject({
+        message: '[object Object]',
+        error: { id: 1, message: 'boom', type: 'TypeError' },
+        attributes: { id: 1 },
+      });
     });
   });
 });
