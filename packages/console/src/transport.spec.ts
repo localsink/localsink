@@ -251,6 +251,51 @@ describe('@localsink/console transport', () => {
     }
   });
 
+  it('sends uncaught browser errors until uninstalled', async () => {
+    const received: unknown[] = [];
+    server.use(
+      http.post('http://localhost/api/logs', async ({ request }) => {
+        received.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    const browserWindow = new EventTarget();
+    vi.stubGlobal('window', browserWindow);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const emit = (type: string, fields: object) =>
+      browserWindow.dispatchEvent(Object.assign(new Event(type), fields));
+
+    const uninstall = localsink({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    emit('error', { error: new TypeError('boom'), message: 'unused' });
+    emit('error', { error: null, message: 'Script error.' });
+    emit('unhandledrejection', { reason: new RangeError('rejected') });
+    await uninstall();
+    emit('error', { error: new Error('after uninstall') });
+
+    expect(received).toHaveLength(3);
+    expect(received).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          level: 'error',
+          message: expect.stringContaining('Uncaught TypeError: boom'),
+          error: expect.objectContaining({ type: 'TypeError' }),
+        }),
+        expect.objectContaining({ message: 'Uncaught Script error.' }),
+        expect.objectContaining({
+          message: expect.stringContaining(
+            'Uncaught (in promise) RangeError: rejected',
+          ),
+          error: expect.objectContaining({ type: 'RangeError' }),
+        }),
+      ]),
+    );
+  });
+
   it('hands requests to waitUntil in Cloudflare Workers', async () => {
     server.use(
       http.post('http://localhost/api/logs', () => HttpResponse.json({})),

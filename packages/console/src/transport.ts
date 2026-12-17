@@ -71,7 +71,10 @@ export function localsink(opts: TransportOptions): () => Promise<void> {
     send('trace', args);
   };
 
+  const stopUncaught = onUncaught((...args) => send('error', args));
+
   return async function uninstall(): Promise<void> {
+    stopUncaught();
     console.log = orig.log;
     console.error = orig.error;
     console.warn = orig.warn;
@@ -80,6 +83,28 @@ export function localsink(opts: TransportOptions): () => Promise<void> {
     console.trace = orig.trace;
     installed = false;
     await Promise.all(pending);
+  };
+}
+
+// Browsers print uncaught errors themselves, without calling console.error.
+function onUncaught(report: (...args: unknown[]) => void): () => void {
+  const target: unknown = Reflect.get(globalThis, 'window');
+  if (!(target instanceof EventTarget)) return () => undefined;
+
+  const onError = (event: Event): void => {
+    // Errors from cross-origin scripts only have a message
+    const error: unknown = Reflect.get(event, 'error');
+    report('Uncaught', error ?? Reflect.get(event, 'message'));
+  };
+  const onRejection = (event: Event): void => {
+    report('Uncaught (in promise)', Reflect.get(event, 'reason'));
+  };
+  target.addEventListener('error', onError);
+  target.addEventListener('unhandledrejection', onRejection);
+
+  return () => {
+    target.removeEventListener('error', onError);
+    target.removeEventListener('unhandledrejection', onRejection);
   };
 }
 
