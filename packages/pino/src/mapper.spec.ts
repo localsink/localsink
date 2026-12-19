@@ -19,6 +19,10 @@ describe('mapPinoLog', () => {
       expect(result.level).toBe(text);
     });
 
+    it('keeps a level that a formatter turned into a string', () => {
+      expect(mapPinoLog({ level: 'info', msg: 'hi' })?.level).toBe('info');
+    });
+
     it('maps unknown level to its string representation', () => {
       const result = notNull(mapPinoLog({ level: 35, time: 0, msg: '' }));
       expect(result.level).toBe('35');
@@ -71,13 +75,6 @@ describe('mapPinoLog', () => {
 
     it('sets error to null when obj.err and obj.error are absent', () => {
       const result = notNull(mapPinoLog({ level: 30, time: 0, msg: '' }));
-      expect(result.error).toBeNull();
-    });
-
-    it('sets error to null when obj.err is an empty object', () => {
-      const result = notNull(
-        mapPinoLog({ level: 50, time: 0, msg: '', err: {} }),
-      );
       expect(result.error).toBeNull();
     });
 
@@ -188,21 +185,13 @@ describe('mapPinoLog', () => {
       expect(mapPinoLog({ time: 0, msg: 'hello' })).toBeNull();
     });
 
-    it('defaults timestamp to Date.now() when time is absent', () => {
-      const before = Date.now();
-      const result = notNull(mapPinoLog({ level: 30, msg: 'hello' }));
-      const after = Date.now();
-      expect(result.timestamp).toBeGreaterThanOrEqual(before);
-      expect(result.timestamp).toBeLessThanOrEqual(after);
-    });
-
     it('defaults message to empty string when msg is absent', () => {
       const result = notNull(mapPinoLog({ level: 30, time: 0 }));
       expect(result.message).toBe('');
     });
 
-    it('returns null when field types are wrong', () => {
-      expect(mapPinoLog({ level: 'info', time: 0, msg: 'hello' })).toBeNull();
+    it('returns null when level is neither a number nor a string', () => {
+      expect(mapPinoLog({ level: {}, time: 0, msg: 'hello' })).toBeNull();
     });
   });
 });

@@ -32,18 +32,15 @@ export function mapPinoLog(obj: unknown): LogInput | null {
     ...rest
   } = result.data;
 
-  const errSrc = err ?? error;
-  const errObj =
-    errSrc && Object.keys(errSrc).length > 0 ? { ...errSrc } : null;
-
   return {
-    timestamp: time ?? Date.now(),
-    level: LEVEL_MAP[level] ?? String(level),
+    timestamp: time,
+    level:
+      typeof level === 'string' ? level : (LEVEL_MAP[level] ?? String(level)),
     message: msg ?? '',
     trace_id: traceId ?? trace_id ?? null,
     span_id: spanId ?? span_id ?? null,
     logger: logger ?? null,
-    error: errObj && Object.keys(errObj).length > 0 ? errObj : null,
+    error: err ?? error ?? null,
     attributes: Object.keys(rest).length > 0 ? rest : null,
   };
 }

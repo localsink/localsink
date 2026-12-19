@@ -40,6 +40,65 @@ describe('@localsink/winston transport', () => {
     });
   });
 
+  it('sends logs whose fields have unexpected types', async () => {
+    const { promise: received, resolve } = Promise.withResolvers<unknown>();
+    server.use(
+      http.post('http://localhost/api/logs', async ({ request }) => {
+        resolve(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    const transport = new LocalsinkTransport({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    const logger = winston.createLogger({ transports: [transport] });
+    const circular: Record<string, unknown> = {};
+    circular['self'] = circular;
+
+    logger.error('failed', { error: 'db down', traceId: 123, circular, id: 1 });
+
+    await expect(received).resolves.toMatchObject({
+      message: 'failed',
+      error: { message: 'db down' },
+      trace_id: '123',
+      attributes: { id: 1 },
+    });
+  });
+
+  it.each([
+    ['json', winston.format.json()],
+    ['errors', winston.format.errors({ stack: true })],
+  ])('keeps the stack of logged errors with format.%s', async (_, format) => {
+    const received: unknown[] = [];
+    server.use(
+      http.post('http://localhost/api/logs', async ({ request }) => {
+        received.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    const transport = new LocalsinkTransport({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    const logger = winston.createLogger({ format, transports: [transport] });
+
+    logger.error(new TypeError('boom'));
+    logger.error('failed', new TypeError('boom'));
+    await closeTransport(transport);
+
+    const error = expect.objectContaining({
+      stack: expect.stringContaining('TypeError: boom'),
+    });
+    expect(received).toHaveLength(2);
+    expect(received).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ message: 'boom', error }),
+        expect.objectContaining({ message: 'failed boom', error }),
+      ]),
+    );
+  });
+
   it('does not throw when pointed at a port with nothing listening', async () => {
     server.use(
       http.post('http://localhost/api/logs', () => HttpResponse.error()),
