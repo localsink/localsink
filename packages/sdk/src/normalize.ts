@@ -55,8 +55,9 @@ function toError(value: unknown): LogFields['error'] {
 
   const fields = serializable(value);
   if (value instanceof Error) {
+    // An error's own type wins, such as body-parser's 'entity.parse.failed'
+    fields['type'] ??= value.constructor.name;
     // Not enumerable on an Error
-    fields['type'] = value.constructor.name;
     fields['message'] = value.message;
     fields['stack'] = value.stack;
   }

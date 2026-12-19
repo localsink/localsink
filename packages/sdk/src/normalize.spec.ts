@@ -92,6 +92,19 @@ describe('normalizeLog', () => {
     });
   });
 
+  it("keeps an error's own type instead of its class name", () => {
+    // What body-parser 2.4 passes to Express for a JSON body it can't parse
+    const error = Object.assign(new SyntaxError('Unexpected token'), {
+      type: 'entity.parse.failed',
+      status: 400,
+    });
+    expect(normalize({ error }).error).toMatchObject({
+      type: 'entity.parse.failed',
+      message: 'Unexpected token',
+      status: 400,
+    });
+  });
+
   it('leaves out only the fields that cannot be serialized', () => {
     const circular: Record<string, unknown> = {};
     circular['self'] = circular;
