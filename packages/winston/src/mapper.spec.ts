@@ -247,6 +247,19 @@ describe('mapWinstonLog', () => {
       );
     });
 
+    it('keeps a cause that belongs to no error as an attribute', () => {
+      expect(
+        mapWinstonLog({ level: 'info', message: 'stopped', cause: 'deploy' }),
+      ).toMatchObject({ error: null, attributes: { cause: 'deploy' } });
+    });
+
+    it('stops at a circular cause', () => {
+      const err = new Error('boom');
+      err.cause = err;
+      const stack = mapWinstonLog({ level: 'error', err })?.error?.stack;
+      expect(stack?.split('caused by: ')).toHaveLength(2);
+    });
+
     it.each([
       [{ code: 'E_DB' }, { type: 'TypeError', code: 'E_DB' }],
       // What body-parser 2.4 sets when it can't parse a JSON body

@@ -13,8 +13,9 @@ export function mapWinstonLog(obj: unknown): LogInput | null {
           err: {
             type: obj.constructor.name,
             message: obj.message,
-            stack: obj.stack,
+            stack: stackWithCauses(obj.stack, obj.cause),
           },
+          cause: undefined, // already in the stack
         }
       : obj;
   const result = WinstonLogSchema.safeParse(logged);
@@ -32,11 +33,18 @@ export function mapWinstonLog(obj: unknown): LogInput | null {
     err,
     error,
     stack,
+    cause,
     ...rest
   } = result.data;
 
-  // winston puts the stack of logger.error('failed', new Error('boom')) here
-  const stackError = stack === undefined ? null : { message, stack };
+  let logError = err ?? error ?? null;
+  const attributes: Record<string, unknown> = { ...rest };
+  if (cause !== undefined) attributes['cause'] = cause;
+  // winston puts the stack and cause of logger.error('failed', error) here
+  if (logError === null && stack !== undefined) {
+    logError = { message, stack: stackWithCauses(toText(stack), cause) };
+    delete attributes['cause'];
+  }
 
   return {
     timestamp: toTimestamp(timestamp),
@@ -45,8 +53,8 @@ export function mapWinstonLog(obj: unknown): LogInput | null {
     trace_id: toText(traceId ?? trace_id) ?? null,
     span_id: toText(spanId ?? span_id) ?? null,
     logger: toText(logger) ?? null,
-    error: toError(err ?? error ?? stackError),
-    attributes: Object.keys(rest).length > 0 ? rest : null,
+    error: toError(logError),
+    attributes: Object.keys(attributes).length > 0 ? attributes : null,
   };
 }
 
@@ -68,6 +76,24 @@ function toText(value: unknown): string | undefined {
   }
 }
 
+// The UI shows the stack, so causes are added to it, the same way pino does
+function stackWithCauses(
+  stack: string | undefined,
+  cause: unknown,
+): string | undefined {
+  const stacks = [stack];
+  const seen = new Set<unknown>();
+  let next = cause;
+  while (next instanceof Error && !seen.has(next)) {
+    seen.add(next);
+    stacks.push(next.stack ?? next.message);
+    next = next.cause;
+  }
+  if (next !== undefined && !(next instanceof Error))
+    stacks.push(toText(next) ?? 'null');
+  return stacks.length > 1 ? stacks.join('\ncaused by: ') : stack;
+}
+
 function toError(value: unknown): LogInput['error'] {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'object' || Array.isArray(value)) {
@@ -79,7 +105,7 @@ function toError(value: unknown): LogInput['error'] {
     ...(value instanceof Error && {
       type: value.constructor.name,
       message: value.message,
-      stack: value.stack,
+      stack: stackWithCauses(value.stack, value.cause),
     }),
     ...Object.fromEntries(Object.entries(value)),
   };
