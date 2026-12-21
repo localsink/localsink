@@ -127,6 +127,15 @@ describe('mapConsoleArgs', () => {
     expect(mapConsoleArgs('error', [error]).error?.type).toBe(expected);
   });
 
+  it('starts with the message when an error with a cause has no stack', () => {
+    const error = Object.assign(new Error('outer', { cause: 'root' }), {
+      stack: undefined,
+    });
+    expect(mapConsoleArgs('error', [error]).error?.stack).toBe(
+      'outer\ncaused by: root',
+    );
+  });
+
   describe('timestamp', () => {
     it('sets timestamp to a number close to Date.now()', () => {
       const before = Date.now();

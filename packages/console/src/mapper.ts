@@ -9,7 +9,7 @@ export function mapConsoleArgs(level: Level, args: unknown[]): LogInput {
 
   const errorArg = args.find((a): a is Error => a instanceof Error);
   const errorFields = errorArg ? serializableFields(errorArg) : {};
-  const stack = stackWithCauses(errorArg?.stack, errorArg?.cause);
+  const stack = errorArg && stackWithCauses(errorArg);
   const error = errorArg
     ? {
         ...errorFields,
@@ -36,11 +36,16 @@ export function mapConsoleArgs(level: Level, args: unknown[]): LogInput {
 }
 
 // The UI shows the stack, so causes are added to it, the same way pino does
-function stackWithCauses(
-  stack: string | undefined,
-  cause: unknown,
-): string | undefined {
-  const stacks = [stack];
+function stackWithCauses({
+  message,
+  stack,
+  cause,
+}: {
+  message?: string | undefined;
+  stack?: string | undefined;
+  cause?: unknown;
+}): string | undefined {
+  const stacks = [stack ?? message];
   const seen = new Set<unknown>();
   let next = cause;
   while (next instanceof Error && !seen.has(next)) {
