@@ -40,6 +40,32 @@ Numeric pino levels (`10`–`60`) are mapped to `trace`/`debug`/`info`/`warn`/`e
 
 Log `Error` objects as `err`, as above. Pino only serializes them under that key by default, so `{ error: new Error('boom') }` arrives without its message or stack.
 
+## Fastify
+
+Fastify already logs with pino, so you only need to add the transport to its `logger` option. If your app uses port 3000, run localsink on another port, such as `npx localsink --port 4000`:
+
+```ts
+import Fastify from 'fastify';
+
+const app = Fastify({
+  logger: {
+    transport: {
+      targets: [
+        {
+          target: '@localsink/pino',
+          options: { serviceName: 'my-app', url: 'http://localhost:4000' },
+        },
+        { target: 'pino/file' }, // keeps logs in your terminal
+      ],
+    },
+  },
+});
+```
+
+This sends Fastify's request logs, errors thrown in handlers, and anything you log with `request.log` or `app.log`. Logs from the same request share a `reqId` attribute.
+
+With several targets, each one only gets `info` and above by default. To see `debug` logs, set `level: 'debug'` on the logger and on each target.
+
 ## Options
 
 | Option        | Type     | Default                 | Description                          |

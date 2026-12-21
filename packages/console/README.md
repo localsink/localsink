@@ -34,6 +34,37 @@ await uninstall();
 
 The first `Error` argument is lifted into the structured `error` field (`message`, `stack`, `type`); all arguments are joined into the `message` (so `%s` / `%d` specifiers work), and the fields of plain object arguments are also stored as `attributes`. If two objects share a key, the last one wins.
 
+## Next.js
+
+Next.js also uses port 3000 by default, so run localsink on another port:
+
+```sh
+npx localsink --port 4000
+```
+
+Then install the transport from [`instrumentation.ts`](https://nextjs.org/docs/app/guides/instrumentation), in the project root (or in `src`, if you use it):
+
+```ts
+export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { localsink } = await import('@localsink/console');
+    localsink({ serviceName: 'my-app', url: 'http://localhost:4000' });
+  }
+}
+```
+
+This sends `console.*` calls from server components and route handlers, and uncaught server errors. In development, Next.js also passes browser errors to the server, so those arrive too. The request lines that Next.js prints itself are not sent.
+
+To send browser `console.*` calls as well, also install it in [`instrumentation-client.ts`](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation-client), next to `instrumentation.ts`:
+
+```ts
+import { localsink } from '@localsink/console';
+
+localsink({ serviceName: 'my-app-browser', url: 'http://localhost:4000' });
+```
+
+In development, browser errors and logs from server components then appear twice, because Next.js copies them between the browser and the server.
+
 ## Options
 
 | Option        | Type     | Default                 | Description                          |
