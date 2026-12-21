@@ -16,9 +16,6 @@ export function libConfig(overrides: UserConfig = {}): UserConfig {
       publint: true,
       attw: true,
       failOnWarn: true,
-      suppressWarnings: [
-        'The `tsgo` generator on TypeScript 7.0 is deprecated',
-      ],
     },
     overrides,
   );
