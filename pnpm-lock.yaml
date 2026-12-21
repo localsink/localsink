@@ -255,6 +255,9 @@ catalogs:
     clsx:
       specifier: 2.1.1
       version: 2.1.1
+    consola:
+      specifier: ^3.4.2
+      version: 3.4.2
     drizzle-kit:
       specifier: 0.31.11
       version: 0.31.11
@@ -433,6 +436,19 @@ importers:
       vitest-browser-react:
         specifier: 'catalog:'
         version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
+
+  packages/consola:
+    dependencies:
+      '@localsink/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+    devDependencies:
+      '@localsink/test-harness':
+        specifier: workspace:*
+        version: link:../test-harness
+      consola:
+        specifier: 'catalog:'
+        version: 3.4.2
 
   packages/console:
     dependencies:
@@ -2258,6 +2274,10 @@ packages:
   commander@14.0.3:
     resolution: {integrity: sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==}
     engines: {node: '>=20'}
+
+  consola@3.4.2:
+    resolution: {integrity: sha512-5IKcdX0nnYavi6G7TtOhwkYzyjfJlatbjMjuLSfE2kYT5pMDOilZ4OvMhi637CcDICTmz3wARPoyhqyX1Y+XvA==}
+    engines: {node: ^14.18.0 || >=16.10.0}
 
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
@@ -4960,6 +4980,8 @@ snapshots:
   commander@11.1.0: {}
 
   commander@14.0.3: {}
+
+  consola@3.4.2: {}
 
   convert-source-map@2.0.0: {}
 

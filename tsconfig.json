@@ -3,6 +3,7 @@
   "files": [],
   "references": [
     { "path": "./packages/contract" },
+    { "path": "./packages/consola" },
     { "path": "./packages/console" },
     { "path": "./packages/http" },
     { "path": "./packages/pino" },
