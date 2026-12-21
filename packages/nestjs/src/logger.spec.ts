@@ -89,6 +89,30 @@ describe('LocalsinkLogger', () => {
     ]);
   });
 
+  it('sends the causes of an error', async () => {
+    const cause = new TypeError('middle', { cause: 'root' });
+    const received = await capture((logger) => {
+      logger.error(new Error('outer', { cause }));
+    });
+    const stack = expect.stringMatching(
+      /^Error: outer[^]*\ncaused by: TypeError: middle[^]*\ncaused by: root$/,
+    );
+    expect(received).toMatchObject([{ error: { message: 'outer', stack } }]);
+  });
+
+  it.each([
+    // What body-parser 2.4 sets when it can't parse a JSON body
+    ['entity.parse.failed', 'entity.parse.failed'],
+    // The server only accepts a string
+    [7, 'SyntaxError'],
+  ])("sends an error's own type of %j as %j", async (type, expected) => {
+    const error = Object.assign(new SyntaxError('Unexpected token'), { type });
+    const received = await capture((logger) => {
+      logger.error(error);
+    });
+    expect(received).toMatchObject([{ error: { type: expected } }]);
+  });
+
   it('keeps a stack passed as a string', async () => {
     const { stack } = new Error('boom');
     const received = await capture((logger) => logger.error('boom', stack));
@@ -134,6 +158,17 @@ describe('LocalsinkLogger', () => {
         message: 'circular',
         attributes: expect.objectContaining({ big: '1' }),
       }),
+    ]);
+  });
+
+  it('sends an error whose cause is a circular object', async () => {
+    const cause: Record<string, unknown> = {};
+    cause['self'] = cause;
+    const received = await capture((logger) => {
+      logger.error(new Error('boom', { cause }));
+    });
+    expect(received).toMatchObject([
+      { error: { stack: expect.stringContaining('caused by: ') } },
     ]);
   });
 

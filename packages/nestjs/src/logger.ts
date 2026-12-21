@@ -1,3 +1,5 @@
+import { format } from 'node:util';
+
 import { ConsoleLogger } from '@nestjs/common';
 import type { ConsoleLoggerOptions, LogLevel } from '@nestjs/common';
 
@@ -62,10 +64,7 @@ export class LocalsinkLogger extends ConsoleLogger {
       messages.map((message) => this.redact(message)),
     );
     const error = extracted.error
-      ? {
-          ...this.serializeError(extracted.error),
-          type: extracted.error.constructor.name,
-        }
+      ? this.errorFields(extracted.error)
       : stack
         ? { stack }
         : undefined;
@@ -87,4 +86,34 @@ export class LocalsinkLogger extends ConsoleLogger {
       void request.then(() => this.pending.delete(request));
     });
   }
+
+  private errorFields(error: Error): Record<string, unknown> {
+    const fields = this.serializeError(error);
+    return {
+      ...fields,
+      // An error's own type wins, such as body-parser's 'entity.parse.failed'
+      type:
+        typeof fields['type'] === 'string'
+          ? fields['type']
+          : error.constructor.name,
+      stack: stackWithCauses(error.stack, error.cause),
+    };
+  }
+}
+
+// The UI shows the stack, so causes are added to it, the same way pino does
+function stackWithCauses(
+  stack: string | undefined,
+  cause: unknown,
+): string | undefined {
+  const stacks = [stack];
+  const seen = new Set<unknown>();
+  let next = cause;
+  while (next instanceof Error && !seen.has(next)) {
+    seen.add(next);
+    stacks.push(next.stack ?? next.message);
+    next = next.cause;
+  }
+  if (next !== undefined && !(next instanceof Error)) stacks.push(format(next));
+  return stacks.length > 1 ? stacks.join('\ncaused by: ') : stack;
 }
