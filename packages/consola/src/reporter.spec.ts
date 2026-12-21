@@ -129,6 +129,17 @@ describe('LocalsinkReporter', () => {
     },
   );
 
+  it.each([
+    // What body-parser 2.4 sets when it can't parse a JSON body
+    ['entity.parse.failed', 'entity.parse.failed'],
+    // The server only accepts a string
+    [7, 'SyntaxError'],
+  ])("sends an error's own type of %j as %j", async (type, expected) => {
+    const error = Object.assign(new SyntaxError('Unexpected token'), { type });
+    const logs = await sent((consola) => consola.error(error));
+    expect(logs).toMatchObject([{ error: { type: expected } }]);
+  });
+
   it('removes terminal colors from the message', async () => {
     const logs = await sent((consola) =>
       consola.info('Local: \u001B[36mhttp://localhost\u001B[39m'),

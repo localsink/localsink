@@ -15,6 +15,8 @@ export function mapConsolaLog(log: LogObject): LogInput {
     ...args.map((arg: unknown) => (isError(arg) ? arg.message : arg)),
   );
 
+  const error = args.find(isError);
+
   const fields: Record<string, unknown> = Object.fromEntries(
     [extra, ...args.filter(isPlainObject)].flatMap((o) => Object.entries(o)),
   );
@@ -27,8 +29,25 @@ export function mapConsolaLog(log: LogObject): LogInput {
     trace_id: toId(traceId ?? trace_id),
     span_id: toId(spanId ?? span_id),
     logger: tag || null,
-    error: args.find(isError) ?? null,
+    error: error ? toError(error) : null,
     attributes: Object.keys(attributes).length > 0 ? attributes : null,
+  };
+}
+
+function toError(error: Error): LogInput['error'] {
+  const fields: Record<string, unknown> = Object.fromEntries(
+    Object.entries(error),
+  );
+  return {
+    ...fields,
+    // An error's own type wins, such as body-parser's 'entity.parse.failed'
+    type:
+      typeof fields['type'] === 'string'
+        ? fields['type']
+        : error.constructor.name,
+    // Not enumerable on an Error
+    message: error.message,
+    stack: error.stack,
   };
 }
 
