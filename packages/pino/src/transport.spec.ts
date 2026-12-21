@@ -42,6 +42,35 @@ describe('@localsink/pino transport', () => {
     }
   });
 
+  it('sends logs whose fields have unexpected types', async () => {
+    const { promise: received, resolve } = Promise.withResolvers<unknown>();
+    server.use(
+      http.post('http://localhost/api/logs', async ({ request }) => {
+        resolve(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    const transport = buildTransport({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    const logger = pino(
+      { timestamp: pino.stdTimeFunctions.isoTime },
+      transport,
+    );
+    try {
+      logger.error({ error: 'db down', traceId: 123 }, 'failed');
+      await expect(received).resolves.toMatchObject({
+        timestamp: expect.any(Number),
+        message: 'failed',
+        error: { message: 'db down' },
+        trace_id: '123',
+      });
+    } finally {
+      await endTransport(transport);
+    }
+  });
+
   it('does not throw when pointed at a port with nothing listening', async () => {
     server.use(
       http.post('http://localhost/api/logs', () => HttpResponse.error()),

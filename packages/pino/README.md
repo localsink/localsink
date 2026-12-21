@@ -36,7 +36,9 @@ logger.info({ traceId: 'abc123', userId: 42 }, 'request handled');
 logger.error({ err: new Error('boom') }, 'failed');
 ```
 
-Numeric pino levels (`10`–`60`) are mapped to `trace`/`debug`/`info`/`warn`/`error`/`fatal`. The `err` (or `error`) property becomes the structured `error` field; `traceId`/`trace_id`, `spanId`/`span_id`, and `logger` are lifted to top-level columns; any remaining bindings (e.g. `userId`) end up in `attributes` and are full-text searchable.
+Numeric pino levels (`10`–`60`) are mapped to `trace`/`debug`/`info`/`warn`/`error`/`fatal`. Level names set by a pino `level` formatter are kept as they are. The `err` (or `error`) property becomes the structured `error` field; `traceId`/`trace_id`, `spanId`/`span_id`, and `logger` are lifted to top-level columns; any remaining bindings (e.g. `userId`) end up in `attributes` and are full-text searchable.
+
+Log `Error` objects as `err`, as above. Pino only serializes them under that key by default, so `{ error: new Error('boom') }` arrives without its message or stack.
 
 ## Options
 
