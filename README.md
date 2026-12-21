@@ -132,6 +132,13 @@ await client.log({
 `serviceName` is the only required option. `url` defaults to
 `http://localhost:3000`.
 
+If your app also uses port 3000, run localsink on another one, such as
+`npx localsink --port 4000`, and set `url` to match. Otherwise both can start
+without an error, and the logs go to your app instead of localsink.
+
+Using a framework? See the examples for [Fastify](packages/pino#fastify) and
+[Next.js](packages/console#nextjs).
+
 Every transport is safe to leave in your app. Network errors and non-2xx
 responses are swallowed, requests time out after three seconds, and nothing
 throws or blocks. If localsink isn't running, your app carries on.
