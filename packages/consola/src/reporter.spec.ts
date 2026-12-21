@@ -151,6 +151,16 @@ describe('LocalsinkReporter', () => {
     expect(logs).toMatchObject([{ error: { message: 'outer', stack } }]);
   });
 
+  it('starts with the message when an error with a cause has no stack', async () => {
+    const error = Object.assign(new Error('outer', { cause: 'root' }), {
+      stack: undefined,
+    });
+    const logs = await sent((consola) => consola.error(error));
+    expect(logs).toMatchObject([
+      { error: { stack: 'outer\ncaused by: root' } },
+    ]);
+  });
+
   it('removes terminal colors from the message', async () => {
     const logs = await sent((consola) =>
       consola.info('Local: \u001B[36mhttp://localhost\u001B[39m'),
