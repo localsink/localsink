@@ -20,18 +20,19 @@ test('one tab stop supports keyboard navigation, native activation and text sele
     await expect(buttons.nth(index)).toHaveAttribute('tabindex', '0');
   }
   // Modified keys belong to the browser: focus stays and nothing is prevented.
-  const prevented = page.evaluate(
-    () =>
-      new Promise<boolean>((resolve) => {
-        document.addEventListener(
-          'keydown',
-          (event) => setTimeout(() => resolve(event.defaultPrevented)),
-          { once: true },
-        );
-      }),
-  );
+  // The handle resolves once the listener is attached, before the key is pressed.
+  const prevented = await page.evaluateHandle(() => {
+    const result = new Promise<boolean>((resolve) => {
+      document.addEventListener(
+        'keydown',
+        (event) => setTimeout(() => resolve(event.defaultPrevented)),
+        { once: true },
+      );
+    });
+    return { result };
+  });
   await page.keyboard.press('Shift+ArrowUp');
-  expect(await prevented).toBe(false);
+  expect(await prevented.evaluate(({ result }) => result)).toBe(false);
   await expect(buttons.last()).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(buttons.last()).toHaveAttribute('aria-expanded', 'true');
