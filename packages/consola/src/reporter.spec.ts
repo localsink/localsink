@@ -161,10 +161,15 @@ describe('LocalsinkReporter', () => {
     ]);
   });
 
-  it('removes terminal colors from the message', async () => {
-    const logs = await sent((consola) =>
-      consola.info('Local: \u001B[36mhttp://localhost\u001B[39m'),
-    );
+  it.each([
+    ['colors', '\u001B[36mhttp://localhost\u001B[39m'],
+    [
+      'links',
+      '\u001B]8;;http://localhost\u0007http://localhost\u001B]8;;\u0007',
+    ],
+    ['cursor codes', '\u001B[2Khttp://localhost'],
+  ])('removes terminal %s from the message', async (_, text) => {
+    const logs = await sent((consola) => consola.info(`Local: ${text}`));
     expect(logs).toMatchObject([{ message: 'Local: http://localhost' }]);
   });
 

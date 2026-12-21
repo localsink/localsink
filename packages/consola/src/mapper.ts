@@ -4,8 +4,11 @@ import type { LogInput } from '@localsink/sdk';
 
 import { format } from './format.ts';
 
-// consola's own color helpers put these in messages when run in a terminal
-const ANSI_COLORS = new RegExp(`${String.fromCodePoint(27)}\\[[\\d;]*m`, 'g');
+// Removes terminal colors and links. Looked up at runtime, because importing
+// node:util breaks browser bundles, and browsers don't get these codes.
+const stripControlCharacters =
+  globalThis.process?.getBuiltinModule?.('node:util')
+    ?.stripVTControlCharacters ?? ((text: string) => text);
 
 export function mapConsolaLog(log: LogObject): LogInput {
   // `extra` has the other fields of consola.info({ message, ...fields })
@@ -25,7 +28,7 @@ export function mapConsolaLog(log: LogObject): LogInput {
   return {
     timestamp: date.getTime(),
     level: type,
-    message: message.replace(ANSI_COLORS, ''),
+    message: stripControlCharacters(message),
     trace_id: toId(traceId ?? trace_id),
     span_id: toId(spanId ?? span_id),
     logger: tag || null,
