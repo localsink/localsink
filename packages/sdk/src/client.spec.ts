@@ -111,6 +111,21 @@ describe('createClient', () => {
       });
     });
 
+    it('does not throw when a value cannot be read', async () => {
+      const client = createClient({
+        serviceName: 'test-service',
+        url: 'http://localhost',
+      });
+      const attributes = {
+        get id() {
+          throw new Error('nope');
+        },
+      };
+      await expect(
+        client.log({ ...baseLog, attributes }),
+      ).resolves.toBeUndefined();
+    });
+
     it('does not throw when the endpoint is unreachable', async () => {
       server.use(
         http.post('http://localhost/api/logs', () => HttpResponse.error()),

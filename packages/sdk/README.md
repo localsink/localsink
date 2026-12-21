@@ -5,7 +5,7 @@ Ergonomic client for sending logs to a localsink server programmatically.
 Start a localsink server with `npx localsink`; see the
 [main README](https://github.com/localsink/localsink#readme) for setup.
 
-If you are wiring up an existing logger, prefer [`@localsink/pino`](../pino), [`@localsink/winston`](../winston), [`@localsink/nestjs`](../nestjs), or [`@localsink/console`](../console). Use this SDK directly for ad-hoc instrumentation or when building a custom transport.
+If you are wiring up an existing logger, prefer [`@localsink/pino`](../pino), [`@localsink/winston`](../winston), [`@localsink/nestjs`](../nestjs), [`@localsink/consola`](../consola), or [`@localsink/console`](../console). Use this SDK directly for ad-hoc instrumentation or when building a custom transport.
 
 ## Install
 
@@ -62,7 +62,7 @@ await client.log({
 | `error`      | `{ message?, stack?, type?, … } \| null` | Structured error; arbitrary extra keys allowed. |
 | `attributes` | `Record<string, unknown> \| null`        | Free-form structured data; FTS-searchable.      |
 
-`log` resolves to `void` and **never rejects** — `@localsink/http` swallows transport failures so localsink being down can't break your application. The same applies to a log the server rejects, such as one with a negative `timestamp`: it is dropped without an error.
+`log` resolves to `void` and **never rejects** — `@localsink/http` swallows transport failures so localsink being down can't break your application. An attribute or error field that can't be serialized, such as a circular reference, is left out, and the rest of the log is still sent. A log the server rejects, such as one with a negative `timestamp`, is dropped without an error.
 
 ### Types
 
