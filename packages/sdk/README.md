@@ -5,7 +5,7 @@ Ergonomic client for sending logs to a localsink server programmatically.
 Start a localsink server with `npx localsink`; see the
 [main README](https://github.com/localsink/localsink#readme) for setup.
 
-If you are wiring up an existing logger, prefer [`@localsink/pino`](../pino), [`@localsink/winston`](../winston), or [`@localsink/console`](../console). Use this SDK directly for ad-hoc instrumentation or when building a custom transport.
+If you are wiring up an existing logger, prefer [`@localsink/pino`](../pino), [`@localsink/winston`](../winston), [`@localsink/consola`](../consola), or [`@localsink/console`](../console). Use this SDK directly for ad-hoc instrumentation or when building a custom transport.
 
 ## Install
 
@@ -63,6 +63,10 @@ await client.log({
 | `attributes` | `Record<string, unknown> \| null`  | Free-form structured data; FTS-searchable.                                                                                   |
 
 `log` resolves to `void` and **never rejects** — `@localsink/http` swallows transport failures so localsink being down can't break your application. Values the server would reject are converted first. An attribute or error field that can't be serialized, such as a circular reference, is left out, and the rest of the log is still sent.
+
+### `formatMessage(...args): string`
+
+Joins the arguments of a `console.log`-style call into one message, including `%s`-style placeholders. Works in browsers as well as Node.js.
 
 ### Types
 
