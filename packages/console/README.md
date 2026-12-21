@@ -53,7 +53,17 @@ export async function register() {
 }
 ```
 
-This sends `console.*` calls from server components and route handlers, and uncaught server errors. In development, Next.js also passes browser errors to the server, so those arrive too. Browser `console.log` calls and the request lines that Next.js prints itself are not sent.
+This sends `console.*` calls from server components and route handlers, and uncaught server errors. In development, Next.js also passes browser errors to the server, so those arrive too. The request lines that Next.js prints itself are not sent.
+
+To send browser `console.*` calls as well, also install it in [`instrumentation-client.ts`](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation-client), next to `instrumentation.ts`:
+
+```ts
+import { localsink } from '@localsink/console';
+
+localsink({ serviceName: 'my-app-browser', url: 'http://localhost:4000' });
+```
+
+In development, browser errors and logs from server components then appear twice, because Next.js copies them between the browser and the server.
 
 ## Options
 
