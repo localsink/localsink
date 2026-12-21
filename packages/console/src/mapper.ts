@@ -8,12 +8,18 @@ export function mapConsoleArgs(level: Level, args: unknown[]): LogInput {
   const message = format(...args);
 
   const errorArg = args.find((a): a is Error => a instanceof Error);
+  const errorFields = errorArg ? serializableFields(errorArg) : {};
+  const stack = stackWithCauses(errorArg?.stack, errorArg?.cause);
   const error = errorArg
     ? {
-        ...serializableFields(errorArg),
+        ...errorFields,
         message: errorArg.message,
-        ...(errorArg.stack !== undefined && { stack: errorArg.stack }),
-        type: errorArg.constructor.name,
+        ...(stack !== undefined && { stack }),
+        // An error's own type wins, such as body-parser's 'entity.parse.failed'
+        type:
+          typeof errorFields['type'] === 'string'
+            ? errorFields['type']
+            : errorArg.constructor.name,
       }
     : undefined;
 
@@ -27,6 +33,23 @@ export function mapConsoleArgs(level: Level, args: unknown[]): LogInput {
     ...(error !== undefined && { error }),
     ...(Object.keys(attributes).length > 0 && { attributes }),
   };
+}
+
+// The UI shows the stack, so causes are added to it, the same way pino does
+function stackWithCauses(
+  stack: string | undefined,
+  cause: unknown,
+): string | undefined {
+  const stacks = [stack];
+  const seen = new Set<unknown>();
+  let next = cause;
+  while (next instanceof Error && !seen.has(next)) {
+    seen.add(next);
+    stacks.push(next.stack ?? next.message);
+    next = next.cause;
+  }
+  if (next !== undefined && !(next instanceof Error)) stacks.push(format(next));
+  return stacks.length > 1 ? stacks.join('\ncaused by: ') : stack;
 }
 
 function isPlainObject(value: unknown): value is object {

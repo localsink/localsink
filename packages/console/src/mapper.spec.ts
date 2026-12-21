@@ -109,6 +109,24 @@ describe('mapConsoleArgs', () => {
     });
   });
 
+  it('sends the causes of an error', () => {
+    const cause = new TypeError('middle', { cause: 'root' });
+    const { error } = mapConsoleArgs('error', [new Error('outer', { cause })]);
+    expect(error?.stack).toMatch(
+      /^Error: outer[^]*\ncaused by: TypeError: middle[^]*\ncaused by: root$/,
+    );
+  });
+
+  it.each([
+    // What body-parser 2.4 sets when it can't parse a JSON body
+    ['entity.parse.failed', 'entity.parse.failed'],
+    // The server only accepts a string
+    [7, 'SyntaxError'],
+  ])("sends an error's own type of %j as %j", (type, expected) => {
+    const error = Object.assign(new SyntaxError('Unexpected token'), { type });
+    expect(mapConsoleArgs('error', [error]).error?.type).toBe(expected);
+  });
+
   describe('timestamp', () => {
     it('sets timestamp to a number close to Date.now()', () => {
       const before = Date.now();
