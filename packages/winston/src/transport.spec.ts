@@ -11,6 +11,11 @@ function closeTransport(transport: LocalsinkTransport): Promise<void> {
   });
 }
 
+function errorWithCauses(): Error {
+  const cause = new TypeError('middle', { cause: 'root' });
+  return new Error('outer', { cause });
+}
+
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -97,6 +102,38 @@ describe('@localsink/winston transport', () => {
         expect.objectContaining({ message: 'failed boom', error }),
       ]),
     );
+  });
+
+  it.each([
+    ['json', winston.format.json()],
+    ['errors', winston.format.errors({ stack: true, cause: true })],
+  ])('sends the causes of an error with format.%s', async (_, format) => {
+    const received: unknown[] = [];
+    server.use(
+      http.post('http://localhost/api/logs', async ({ request }) => {
+        received.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    const transport = new LocalsinkTransport({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    const logger = winston.createLogger({ format, transports: [transport] });
+    logger.error(errorWithCauses());
+    logger.error('failed', errorWithCauses());
+    logger.error('failed', { err: errorWithCauses() });
+    await closeTransport(transport);
+
+    const log = expect.objectContaining({
+      error: expect.objectContaining({
+        stack: expect.stringMatching(
+          /^Error: outer[^]*\ncaused by: TypeError: middle[^]*\ncaused by: root$/,
+        ),
+      }),
+      attributes: null,
+    });
+    expect(received).toEqual([log, log, log]);
   });
 
   it('does not throw when pointed at a port with nothing listening', async () => {
