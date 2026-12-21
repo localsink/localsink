@@ -54,5 +54,6 @@ Logs still print to the terminal as before. Add the reporter before calling `wit
 
 - Only logs that consola itself would print are sent. By default that leaves out `debug` and `trace`; set `consola.level = 5` to include them. Under a test runner, consola only prints warnings and errors.
 - When the same log repeats quickly, consola combines the repeats into one, and localsink receives that one.
+- **Browsers.** Works in front-end code too, with `consola` or `consola/browser`. Don't also use [`@localsink/console`](../console) there: consola prints through `console` in browsers, so each log would be sent twice.
 - `await reporter.flush()` waits for in-flight requests, so call it before exiting.
 - **Never throws.** Network errors and non-2xx responses are swallowed, and each request times out after three seconds, so localsink being down can't break your application.
