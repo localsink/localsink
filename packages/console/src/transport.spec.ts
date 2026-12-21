@@ -232,6 +232,114 @@ describe('@localsink/console transport', () => {
     }
   });
 
+  it('does not throw when an argument cannot be formatted', async () => {
+    // The original console would throw on this argument itself
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const uninstall = localsink({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    const hostile = {
+      get id() {
+        throw new Error('nope');
+      },
+    };
+    try {
+      expect(() => console.log(hostile)).not.toThrow();
+    } finally {
+      await uninstall();
+    }
+  });
+
+  it('sends uncaught browser errors until uninstalled', async () => {
+    const received: unknown[] = [];
+    server.use(
+      http.post('http://localhost/api/logs', async ({ request }) => {
+        received.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    const browserWindow = new EventTarget();
+    vi.stubGlobal('window', browserWindow);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const emit = (type: string, fields: object) =>
+      browserWindow.dispatchEvent(Object.assign(new Event(type), fields));
+
+    const uninstall = localsink({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    emit('error', { error: new TypeError('boom'), message: 'unused' });
+    emit('error', { error: null, message: 'Script error.' });
+    emit('unhandledrejection', { reason: new RangeError('rejected') });
+    await uninstall();
+    emit('error', { error: new Error('after uninstall') });
+
+    expect(received).toHaveLength(3);
+    expect(received).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          level: 'error',
+          message: expect.stringContaining('Uncaught TypeError: boom'),
+          error: expect.objectContaining({ type: 'TypeError' }),
+        }),
+        expect.objectContaining({ message: 'Uncaught Script error.' }),
+        expect.objectContaining({
+          message: expect.stringContaining(
+            'Uncaught (in promise) RangeError: rejected',
+          ),
+          error: expect.objectContaining({ type: 'RangeError' }),
+        }),
+      ]),
+    );
+  });
+
+  it('hands requests to waitUntil in Cloudflare Workers', async () => {
+    server.use(
+      http.post('http://localhost/api/logs', () => HttpResponse.json({})),
+    );
+    const waitUntil = vi.fn<(promise: Promise<void>) => void>();
+    const getBuiltinModule = process.getBuiltinModule.bind(process);
+    vi.spyOn(process, 'getBuiltinModule').mockImplementation((id: string) =>
+      id === 'cloudflare:workers' ? { waitUntil } : getBuiltinModule(id),
+    );
+    const uninstall = localsink({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    console.log('hello');
+    await uninstall();
+    expect(waitUntil).toHaveBeenCalledExactlyOnceWith(expect.any(Promise));
+  });
+
+  it('leaves out only the fields that cannot be serialized', async () => {
+    const { promise: received, resolve } = Promise.withResolvers<unknown>();
+    server.use(
+      http.post('http://localhost/api/logs', async ({ request }) => {
+        resolve(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    const uninstall = localsink({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    const circular: Record<string, unknown> = {};
+    circular['self'] = circular;
+    const fields = { circular, big: 1n, id: 1 };
+    try {
+      console.error(fields, Object.assign(new Error('boom'), fields));
+      await expect(received).resolves.toMatchObject({
+        attributes: { id: 1 },
+        error: { message: 'boom', id: 1 },
+      });
+    } finally {
+      await uninstall();
+    }
+  });
+
   it('does not throw when an argument has a circular reference', async () => {
     server.use(
       http.post('http://localhost/api/logs', () => HttpResponse.error()),

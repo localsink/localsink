@@ -3,8 +3,10 @@
   "files": [],
   "references": [
     { "path": "./packages/contract" },
+    { "path": "./packages/consola" },
     { "path": "./packages/console" },
     { "path": "./packages/http" },
+    { "path": "./packages/nestjs" },
     { "path": "./packages/pino" },
     { "path": "./packages/sdk" },
     { "path": "./packages/winston" },
