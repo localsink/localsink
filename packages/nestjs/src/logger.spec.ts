@@ -113,6 +113,18 @@ describe('LocalsinkLogger', () => {
     expect(received).toMatchObject([{ error: { type: expected } }]);
   });
 
+  it('starts with the message when an error with a cause has no stack', async () => {
+    const error = Object.assign(new Error('outer', { cause: 'root' }), {
+      stack: undefined,
+    });
+    const received = await capture((logger) => {
+      logger.error(error);
+    });
+    expect(received).toMatchObject([
+      { error: { stack: 'outer\ncaused by: root' } },
+    ]);
+  });
+
   it('keeps a stack passed as a string', async () => {
     const { stack } = new Error('boom');
     const received = await capture((logger) => logger.error('boom', stack));
