@@ -30,6 +30,9 @@ Options:
       --host <addr>    Address to listen on (env HOST) [default: ${DEFAULT_HOST}]
                        Use 0.0.0.0 to reach localsink from a container or
                        another machine.
+      --ingest-origin <url>
+                       Let web pages on this origin send logs, besides
+                       localhost ones, e.g. https://myapp.test. Repeatable.
   -d, --db <file>      libSQL database file (env DB_FILE_NAME)
                        [default: ${DEFAULT_DB_FILE_NAME}]
   -v, --version        Print the version
@@ -77,6 +80,7 @@ function parseCliArgs() {
       options: {
         port: { type: 'string', short: 'p' },
         host: { type: 'string' },
+        'ingest-origin': { type: 'string', multiple: true },
         db: { type: 'string', short: 'd' },
         version: { type: 'boolean', short: 'v' },
         help: { type: 'boolean', short: 'h' },
@@ -116,6 +120,16 @@ if (!portResult.success) {
   );
 }
 
+const ingestOrigins = values['ingest-origin'] ?? [];
+for (const origin of ingestOrigins) {
+  // A browser sends exactly this form, so anything else would never match.
+  if (!URL.canParse(origin) || new URL(origin).origin !== origin) {
+    fail(
+      `Invalid ingest origin "${origin}": use a form like https://myapp.test or http://192.168.1.5:5173, with no path.\n`,
+    );
+  }
+}
+
 let license: LicenseManager;
 try {
   license = await openLicenseManager({
@@ -138,6 +152,7 @@ try {
     host: configured(values.host, process.env['HOST']) ?? DEFAULT_HOST,
     dbFileName: resolveDbFileName(values.db),
     license,
+    ingestOrigins,
     ...(existsSync(bundledStatic) ? { staticDir: bundledStatic } : {}),
   });
 } catch (error) {

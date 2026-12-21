@@ -568,7 +568,7 @@ describe('POST /mcp', () => {
       arguments: {},
     });
     expect(result.content).toEqual([
-      { type: 'text', text: expect.stringContaining('"total": 1') },
+      { type: 'text', text: expect.stringContaining('"total":1') },
     ]);
   });
 });
@@ -701,29 +701,85 @@ describe('/api/license', () => {
 describe('cross-origin requests', () => {
   const FOREIGN = 'https://evil.example';
 
-  it('lets a browser app on another origin send logs', async () => {
+  it('lets a browser app on another localhost port send logs', async () => {
     const { app } = await createTestApp();
     const res = await app.request('/api/logs', {
       method: 'POST',
-      headers: { Origin: FOREIGN, 'Content-Type': 'application/json' },
+      headers: {
+        Origin: 'http://localhost:5173',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(minimalPayload),
     });
     expect(res.status).toBe(201);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });
 
-  it('answers the preflight for sending logs', async () => {
-    const { app } = await createTestApp();
-    const res = await app.request('/api/logs', {
-      method: 'OPTIONS',
-      headers: {
-        Origin: FOREIGN,
-        'Access-Control-Request-Method': 'POST',
-        'Access-Control-Request-Headers': 'content-type',
-      },
+  it.each([FOREIGN, 'null'])(
+    'refuses logs from a page on %s, which an agent could later read',
+    async (origin) => {
+      const { app, db } = await createTestApp();
+      const res = await app.request('/api/logs', {
+        method: 'POST',
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify(minimalPayload),
+      });
+      expect(res.status).toBe(403);
+      expect((await db.getMeta()).total).toBe(0);
+    },
+  );
+
+  it.each([
+    ['http://localhost:5173', 204, '*'],
+    [FOREIGN, 403, null],
+  ])(
+    'answers the preflight for sending logs from %s with %i',
+    async (origin, status, allowed) => {
+      const { app } = await createTestApp();
+      const res = await app.request('/api/logs', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: origin,
+          'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'content-type',
+        },
+      });
+      expect(res.status).toBe(status);
+      expect(res.headers.get('Access-Control-Allow-Origin')).toBe(allowed);
+    },
+  );
+
+  it('lets a page on a trusted origin send logs, and only that origin', async () => {
+    const trusted = 'https://myapp.test';
+    const { app } = await createTestApp({ ingestOrigins: [trusted] });
+    for (const [origin, preflight, post] of [
+      [trusted, 204, 201],
+      ['https://myapp.test:8443', 403, 403],
+      [FOREIGN, 403, 403],
+      ['null', 403, 403],
+    ] as const) {
+      const headers = { Origin: origin, 'Content-Type': 'application/json' };
+      const asked = await app.request('/api/logs', {
+        method: 'OPTIONS',
+        headers,
+      });
+      const sent = await app.request('/api/logs', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(minimalPayload),
+      });
+      expect([origin, asked.status, sent.status]).toEqual([
+        origin,
+        preflight,
+        post,
+      ]);
+    }
+    // Trusted to write logs, not to read them over MCP.
+    const mcp = await app.request('/mcp', {
+      method: 'POST',
+      headers: { Origin: trusted },
     });
-    expect(res.status).toBe(204);
-    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(mcp.status).toBe(403);
   });
 
   it("doesn't share logs with another origin", async () => {
@@ -763,6 +819,33 @@ describe('unmatched routes', () => {
     expect(res.status).toBe(404);
     expect(res.headers.get('Content-Type')).toContain('application/json');
     await expect(res.json()).resolves.toEqual({ error: 'Not found.' });
+  });
+
+  it.each([
+    ['https://evil.example', 403],
+    ['null', 403],
+    ['http://localhost:3000', 200],
+  ])('answers /mcp from Origin %s with %i', async (origin, status) => {
+    const { app } = await createTestApp();
+    const res = await app.request('/mcp', {
+      method: 'POST',
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+    });
+    expect(res.status).toBe(status);
+  });
+
+  it.each([
+    ['DELETE', {}, 405],
+    ['POST', { 'Content-Type': 'text/plain' }, 415],
+  ])('lets the SDK refuse %s /mcp with %j', async (method, headers, status) => {
+    const { app } = await createTestApp();
+    const res = await app.request('/mcp', { method, headers });
+    expect(res.status).toBe(status);
   });
 
   it('returns a JSON 404 for an unknown /mcp path', async () => {

@@ -2,9 +2,13 @@ import { format } from 'node:util';
 
 import { serveStatic } from '@hono/node-server/serve-static';
 import { zValidator } from '@hono/zod-validator';
-import { createMcpHandler } from '@modelcontextprotocol/server';
+import {
+  createMcpHandler,
+  localhostAllowedOrigins,
+  originValidationResponse,
+} from '@modelcontextprotocol/server';
 import { Hono } from 'hono';
-import type { ValidationTargets } from 'hono';
+import type { MiddlewareHandler, ValidationTargets } from 'hono';
 import { cors } from 'hono/cors';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
@@ -52,12 +56,25 @@ export interface CreateAppOptions {
   /** Host names to answer requests for. Omit to answer any. */
   allowedHosts?: string[];
   /**
+   * Origins, besides localhost ones, whose web pages may send logs, such as
+   * `https://myapp.test`. Matched exactly.
+   */
+  ingestOrigins?: string[];
+  /**
    * Serves /api/license when present. Only the CLI passes one: a server
    * started from code (test-harness, e2e) never reads a key or calls the
    * licensing service.
    */
   license?: LicenseManager;
 }
+
+/**
+ * Refuses web pages that aren't on localhost. The MCP spec requires this on
+ * /mcp. Ingest needs it too, since agents read whatever is written there.
+ */
+const localOriginsOnly: MiddlewareHandler = async (c, next) =>
+  originValidationResponse(c.req.raw, localhostAllowedOrigins()) ??
+  (await next());
 
 export function createApp(database: Database, options: CreateAppOptions = {}) {
   const { findLogs, getMeta, findLogById, createLog } = database;
@@ -90,15 +107,21 @@ export function createApp(database: Database, options: CreateAppOptions = {}) {
     });
   }
 
-  app.use(csrf());
-
-  // Only log ingest is shared cross-origin, for browser apps.
-  const ingestCors = cors({ allowMethods: ['POST'] });
-
+  // Before csrf(), so the SDK answers wrong methods and media types itself.
   const mcpHandler = createMcpHandler(() => createMcpServer(database));
-  app.all('/mcp', (c) => mcpHandler.fetch(c.req.raw));
+  app.all('/mcp', localOriginsOnly, (c) => mcpHandler.fetch(c.req.raw));
 
   app.all('/mcp/*', (c) => c.json({ error: 'Not found.' }, 404));
+
+  app.use(csrf());
+
+  // Only log ingest is shared cross-origin, for browser apps on localhost and
+  // the origins the user trusts.
+  const ingestCors = cors({ allowMethods: ['POST'] });
+  const ingestOriginsOnly: MiddlewareHandler = async (c, next) =>
+    options.ingestOrigins?.includes(c.req.header('origin') ?? '')
+      ? next()
+      : localOriginsOnly(c, next);
 
   app.get('/api/logs/meta', async (c) => {
     const meta = await getMeta();
@@ -120,10 +143,11 @@ export function createApp(database: Database, options: CreateAppOptions = {}) {
     return c.json(log);
   });
 
-  app.options('/api/logs', ingestCors);
+  app.options('/api/logs', ingestOriginsOnly, ingestCors);
 
   app.post(
     '/api/logs',
+    ingestOriginsOnly,
     ingestCors,
     validate('json', ingestPayloadSchema),
     async (c) => {
