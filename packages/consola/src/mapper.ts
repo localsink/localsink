@@ -47,8 +47,25 @@ function toError(error: Error): LogInput['error'] {
         : error.constructor.name,
     // Not enumerable on an Error
     message: error.message,
-    stack: error.stack,
+    stack: stackWithCauses(error.stack, error.cause),
   };
+}
+
+// The UI shows the stack, so causes are added to it, the same way pino does
+function stackWithCauses(
+  stack: string | undefined,
+  cause: unknown,
+): string | undefined {
+  const stacks = [stack];
+  const seen = new Set<unknown>();
+  let next = cause;
+  while (next instanceof Error && !seen.has(next)) {
+    seen.add(next);
+    stacks.push(next.stack ?? next.message);
+    next = next.cause;
+  }
+  if (next !== undefined && !(next instanceof Error)) stacks.push(format(next));
+  return stacks.length > 1 ? stacks.join('\ncaused by: ') : stack;
 }
 
 function toId(value: unknown): string | null {

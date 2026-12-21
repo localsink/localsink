@@ -140,6 +140,17 @@ describe('LocalsinkReporter', () => {
     expect(logs).toMatchObject([{ error: { type: expected } }]);
   });
 
+  it('sends the causes of an error', async () => {
+    const cause = new TypeError('middle', { cause: 'root' });
+    const logs = await sent((consola) =>
+      consola.error(new Error('outer', { cause })),
+    );
+    const stack = expect.stringMatching(
+      /^Error: outer[^]*\ncaused by: TypeError: middle[^]*\ncaused by: root$/,
+    );
+    expect(logs).toMatchObject([{ error: { message: 'outer', stack } }]);
+  });
+
   it('removes terminal colors from the message', async () => {
     const logs = await sent((consola) =>
       consola.info('Local: \u001B[36mhttp://localhost\u001B[39m'),
