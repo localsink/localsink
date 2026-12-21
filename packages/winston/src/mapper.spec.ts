@@ -247,9 +247,18 @@ describe('mapWinstonLog', () => {
       );
     });
 
-    it('passes an Error through for the SDK to read', () => {
-      const err = new TypeError('boom');
-      expect(mapWinstonLog({ level: 'error', err })?.error).toBe(err);
+    it.each([
+      [{ code: 'E_DB' }, { type: 'TypeError', code: 'E_DB' }],
+      // What body-parser 2.4 sets when it can't parse a JSON body
+      [{ type: 'entity.parse.failed' }, { type: 'entity.parse.failed' }],
+      [{ type: 7 }, { type: '7' }],
+    ])('reads an Error with its own fields %j', (own, expected) => {
+      const err = Object.assign(new TypeError('boom'), own);
+      expect(mapWinstonLog({ level: 'error', err })?.error).toEqual({
+        message: 'boom',
+        stack: err.stack,
+        ...expected,
+      });
     });
   });
 });

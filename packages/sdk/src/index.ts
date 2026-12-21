@@ -1,3 +1,2 @@
-export { createClient, type LocalsinkClient } from './client.ts';
-export type { LogInput } from './serialize.ts';
+export { createClient, type LocalsinkClient, type LogInput } from './client.ts';
 export { TransportOptionsSchema, type TransportOptions } from '@localsink/http';

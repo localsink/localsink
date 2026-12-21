@@ -70,12 +70,19 @@ function toText(value: unknown): string | undefined {
 
 function toError(value: unknown): LogInput['error'] {
   if (value === undefined || value === null) return null;
-  if (value instanceof Error) return value;
   if (typeof value !== 'object' || Array.isArray(value)) {
     return { message: toText(value) };
   }
 
-  const fields: Record<string, unknown> = { ...value };
+  const fields: Record<string, unknown> = {
+    // Not enumerable on an Error
+    ...(value instanceof Error && {
+      type: value.constructor.name,
+      message: value.message,
+      stack: value.stack,
+    }),
+    ...Object.fromEntries(Object.entries(value)),
+  };
   if (Object.keys(fields).length === 0) return null;
   // The server only accepts strings in these three
   for (const key of ['message', 'stack', 'type']) {

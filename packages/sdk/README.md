@@ -37,7 +37,7 @@ await client.log({
   timestamp: Date.now(),
   level: 'error',
   message: 'failed to charge card',
-  error: new Error('stripe timeout'),
+  error: { message: 'stripe timeout', type: 'StripeError' },
 });
 ```
 
@@ -51,16 +51,16 @@ await client.log({
 
 `input` is `LogInput` — every field of the wire `IngestPayload` except `service_name`:
 
-| Field        | Type                                              | Notes                                         |
-| ------------ | ------------------------------------------------- | --------------------------------------------- |
-| `timestamp`  | `number`                                          | Epoch milliseconds, `0` or later.             |
-| `level`      | `string`                                          | Free-form (`info`, `error`, …); no enum.      |
-| `message`    | `string`                                          | Required, but may be empty.                   |
-| `trace_id`   | `string \| null`                                  | Optional.                                     |
-| `span_id`    | `string \| null`                                  | Optional.                                     |
-| `logger`     | `string \| null`                                  | Optional, e.g. the upstream logger's name.    |
-| `error`      | `Error \| { message?, stack?, type?, … } \| null` | An `Error`, or an object with any extra keys. |
-| `attributes` | `Record<string, unknown> \| null`                 | Free-form structured data; FTS-searchable.    |
+| Field        | Type                                     | Notes                                           |
+| ------------ | ---------------------------------------- | ----------------------------------------------- |
+| `timestamp`  | `number`                                 | Epoch milliseconds, `0` or later.               |
+| `level`      | `string`                                 | Free-form (`info`, `error`, …); no enum.        |
+| `message`    | `string`                                 | Required, but may be empty.                     |
+| `trace_id`   | `string \| null`                         | Optional.                                       |
+| `span_id`    | `string \| null`                         | Optional.                                       |
+| `logger`     | `string \| null`                         | Optional, e.g. the upstream logger's name.      |
+| `error`      | `{ message?, stack?, type?, … } \| null` | Structured error; arbitrary extra keys allowed. |
+| `attributes` | `Record<string, unknown> \| null`        | Free-form structured data; FTS-searchable.      |
 
 `log` resolves to `void` and **never rejects** — `@localsink/http` swallows transport failures so localsink being down can't break your application. An attribute or error field that can't be serialized, such as a circular reference, is left out, and the rest of the log is still sent. A log the server rejects, such as one with a negative `timestamp`, is dropped without an error.
 
