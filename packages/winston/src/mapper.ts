@@ -9,6 +9,7 @@ export function mapWinstonLog(obj: unknown): LogInput | null {
       ? {
           ...Object.fromEntries(Object.entries(obj)),
           message: obj.message,
+          // Not obj itself, because winston adds its own fields to it
           err: {
             type: obj.constructor.name,
             message: obj.message,
@@ -38,13 +39,47 @@ export function mapWinstonLog(obj: unknown): LogInput | null {
   const stackError = stack === undefined ? null : { message, stack };
 
   return {
-    timestamp,
+    timestamp: toTimestamp(timestamp),
     level,
-    message: message ?? '',
-    trace_id: traceId ?? trace_id ?? null,
-    span_id: spanId ?? span_id ?? null,
-    logger: logger ?? null,
-    error: err ?? error ?? stackError,
+    message: toText(message) ?? '',
+    trace_id: toText(traceId ?? trace_id) ?? null,
+    span_id: toText(spanId ?? span_id) ?? null,
+    logger: toText(logger) ?? null,
+    error: toError(err ?? error ?? stackError),
     attributes: Object.keys(rest).length > 0 ? rest : null,
   };
+}
+
+function toTimestamp(value: unknown): number {
+  const ms =
+    value instanceof Date || typeof value === 'number'
+      ? Number(value)
+      : Date.parse(String(value));
+  return ms >= 0 ? Math.trunc(ms) : Date.now();
+}
+
+function toText(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === 'string') return value;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return Object.prototype.toString.call(value);
+  }
+}
+
+function toError(value: unknown): LogInput['error'] {
+  if (value === undefined || value === null) return null;
+  if (value instanceof Error) return value;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    return { message: toText(value) };
+  }
+
+  const fields: Record<string, unknown> = { ...value };
+  if (Object.keys(fields).length === 0) return null;
+  // The server only accepts strings in these three
+  for (const key of ['message', 'stack', 'type']) {
+    if (key in fields) fields[key] = toText(fields[key]);
+  }
+  return fields;
 }

@@ -49,20 +49,20 @@ await client.log({
 
 ### `client.log(input): Promise<void>`
 
-`input` is `LogInput`. Only `level` and `message` are required:
+`input` is `LogInput` — every field of the wire `IngestPayload` except `service_name`:
 
-| Field        | Type                               | Notes                                                                                                                        |
-| ------------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `timestamp`  | `number \| string \| Date \| null` | Epoch milliseconds or a date. Defaults to now if missing or invalid.                                                         |
-| `level`      | `string`                           | Free-form (`info`, `error`, …); no enum.                                                                                     |
-| `message`    | `string`                           | Required, but may be empty.                                                                                                  |
-| `trace_id`   | `string \| number \| null`         | Optional.                                                                                                                    |
-| `span_id`    | `string \| number \| null`         | Optional.                                                                                                                    |
-| `logger`     | `string \| null`                   | Optional, e.g. the upstream logger's name.                                                                                   |
-| `error`      | `unknown`                          | An `Error`, an object such as `{ message, stack, type }` with any extra keys, or any other value, which becomes the message. |
-| `attributes` | `Record<string, unknown> \| null`  | Free-form structured data; FTS-searchable.                                                                                   |
+| Field        | Type                                              | Notes                                         |
+| ------------ | ------------------------------------------------- | --------------------------------------------- |
+| `timestamp`  | `number`                                          | Epoch milliseconds, `0` or later.             |
+| `level`      | `string`                                          | Free-form (`info`, `error`, …); no enum.      |
+| `message`    | `string`                                          | Required, but may be empty.                   |
+| `trace_id`   | `string \| null`                                  | Optional.                                     |
+| `span_id`    | `string \| null`                                  | Optional.                                     |
+| `logger`     | `string \| null`                                  | Optional, e.g. the upstream logger's name.    |
+| `error`      | `Error \| { message?, stack?, type?, … } \| null` | An `Error`, or an object with any extra keys. |
+| `attributes` | `Record<string, unknown> \| null`                 | Free-form structured data; FTS-searchable.    |
 
-`log` resolves to `void` and **never rejects** — `@localsink/http` swallows transport failures so localsink being down can't break your application. Values the server would reject are converted first. An attribute or error field that can't be serialized, such as a circular reference, is left out, and the rest of the log is still sent.
+`log` resolves to `void` and **never rejects** — `@localsink/http` swallows transport failures so localsink being down can't break your application. An attribute or error field that can't be serialized, such as a circular reference, is left out, and the rest of the log is still sent. A log the server rejects, such as one with a negative `timestamp`, is dropped without an error.
 
 ### Types
 
