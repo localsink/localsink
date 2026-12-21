@@ -92,23 +92,6 @@ describe('mapConsoleArgs', () => {
     });
   });
 
-  it('drops only the fields that cannot be serialized', () => {
-    const circular: Record<string, unknown> = {};
-    circular['self'] = circular;
-    const fields = { circular, big: 1n, id: 1 };
-    const result = mapConsoleArgs('error', [
-      fields,
-      Object.assign(new Error('boom'), fields),
-    ]);
-    expect(result.attributes).toEqual({ id: 1 });
-    expect(result.error).toEqual({
-      id: 1,
-      message: 'boom',
-      type: 'Error',
-      stack: expect.any(String),
-    });
-  });
-
   it('sends the causes of an error', () => {
     const cause = new TypeError('middle', { cause: 'root' });
     const { error } = mapConsoleArgs('error', [new Error('outer', { cause })]);

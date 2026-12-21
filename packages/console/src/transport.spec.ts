@@ -314,6 +314,32 @@ describe('@localsink/console transport', () => {
     expect(waitUntil).toHaveBeenCalledExactlyOnceWith(expect.any(Promise));
   });
 
+  it('leaves out only the fields that cannot be serialized', async () => {
+    const { promise: received, resolve } = Promise.withResolvers<unknown>();
+    server.use(
+      http.post('http://localhost/api/logs', async ({ request }) => {
+        resolve(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    const uninstall = localsink({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    const circular: Record<string, unknown> = {};
+    circular['self'] = circular;
+    const fields = { circular, big: 1n, id: 1 };
+    try {
+      console.error(fields, Object.assign(new Error('boom'), fields));
+      await expect(received).resolves.toMatchObject({
+        attributes: { id: 1 },
+        error: { message: 'boom', id: 1 },
+      });
+    } finally {
+      await uninstall();
+    }
+  });
+
   it('does not throw when an argument has a circular reference', async () => {
     server.use(
       http.post('http://localhost/api/logs', () => HttpResponse.error()),

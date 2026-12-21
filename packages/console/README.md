@@ -32,7 +32,7 @@ console.error(new TypeError('boom'));
 await uninstall();
 ```
 
-The first `Error` argument is lifted into the structured `error` field (`message`, `stack`, `type`); all arguments are joined into the `message` (so `%s` / `%d` specifiers work), and the fields of plain object arguments are also stored as `attributes`.
+The first `Error` argument is lifted into the structured `error` field (`message`, `stack`, `type`); all arguments are joined into the `message` (so `%s` / `%d` specifiers work), and the fields of plain object arguments are also stored as `attributes`. If two objects share a key, the last one wins.
 
 ## Options
 
@@ -47,6 +47,7 @@ The options type is exported as `TransportOptions` for TypeScript callers.
 
 - **Idempotent.** A second `localsink(...)` call warns and returns a no-op uninstaller — only the first install takes effect.
 - **Silent on failure.** Network errors and non-2xx responses are swallowed; the logger never throws or interrupts your program's control flow.
-- **Browsers.** Works in front-end code too, where it also sends uncaught errors and unhandled promise rejections. Call `localsink()` as early as you can, because anything before it is missed. If localsink isn't running, the browser's own dev tools show a failed request for each call.
+- **Browsers.** Works in front-end code too, where it also sends uncaught errors and unhandled promise rejections. Call `localsink()` as early as you can, because anything before it is missed. If localsink isn't running, the browser's own dev tools show a failed request for each call. An uncaught error can appear twice if your framework also logs it with `console.error`.
+- **With consola.** In browsers, consola prints through `console`, so using this package together with [`@localsink/consola`](../consola) sends each consola log twice. Use one of them.
 - **Cloudflare Workers.** Needs the `nodejs_compat` flag. Without it, logs can be lost when the response is sent before they are.
 - The patched methods forward asynchronously and do not block the calling code.

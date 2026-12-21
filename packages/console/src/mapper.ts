@@ -8,7 +8,7 @@ export function mapConsoleArgs(level: Level, args: unknown[]): LogInput {
   const message = format(...args);
 
   const errorArg = args.find((a): a is Error => a instanceof Error);
-  const errorFields = errorArg ? serializableFields(errorArg) : {};
+  const errorFields = errorArg ? fieldsOf(errorArg) : {};
   const stack = errorArg && stackWithCauses(errorArg);
   const error = errorArg
     ? {
@@ -23,7 +23,7 @@ export function mapConsoleArgs(level: Level, args: unknown[]): LogInput {
       }
     : undefined;
 
-  const attributes = serializableFields(...args.filter(isPlainObject));
+  const attributes = fieldsOf(...args.filter(isPlainObject));
 
   return {
     timestamp: Date.now(),
@@ -63,17 +63,8 @@ function isPlainObject(value: unknown): value is object {
   return prototype === null || Object.getPrototypeOf(prototype) === null;
 }
 
-// One circular or BigInt field would otherwise stop the whole log from sending.
-function serializableFields(...objects: object[]): Record<string, unknown> {
-  const fields = objects.flatMap((object) => Object.entries(object));
+function fieldsOf(...objects: object[]): Record<string, unknown> {
   return Object.fromEntries(
-    fields.filter(([, value]) => {
-      try {
-        JSON.stringify(value);
-        return true;
-      } catch {
-        return false;
-      }
-    }),
+    objects.flatMap((object) => Object.entries(object)),
   );
 }
