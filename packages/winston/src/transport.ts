@@ -23,12 +23,16 @@ export class LocalsinkTransport extends Transport {
     });
     callback();
 
-    const payload = mapWinstonLog(info);
-    if (!payload) return;
+    try {
+      const payload = mapWinstonLog(info);
+      if (!payload) return;
 
-    const p = this.client.log(payload);
-    this.pending.add(p);
-    void p.then(() => this.pending.delete(p));
+      const p = this.client.log(payload);
+      this.pending.add(p);
+      void p.then(() => this.pending.delete(p));
+    } catch {
+      // A value that can't be read must not affect the application
+    }
   }
 
   override close(): void {
