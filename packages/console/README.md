@@ -49,5 +49,5 @@ The options type is exported as `TransportOptions` for TypeScript callers.
 - **Silent on failure.** Network errors and non-2xx responses are swallowed; the logger never throws or interrupts your program's control flow.
 - **Browsers.** Works in front-end code too, where it also sends uncaught errors and unhandled promise rejections. Call `localsink()` as early as you can, because anything before it is missed. If localsink isn't running, the browser's own dev tools show a failed request for each call. An uncaught error can appear twice if your framework also logs it with `console.error`.
 - **With consola.** In browsers, consola prints through `console`, so using this package together with [`@localsink/consola`](../consola) sends each consola log twice. Use one of them.
-- **Cloudflare Workers.** Needs the `nodejs_compat` flag. Without it, logs can be lost when the response is sent before they are.
+- **Cloudflare Workers.** Works by default with a compatibility date of `2026-08-04` or later. With an earlier date, add the `nodejs_compat` flag, or logs can be lost when the response is sent before they are.
 - The patched methods forward asynchronously and do not block the calling code.
