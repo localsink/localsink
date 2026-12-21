@@ -136,6 +136,29 @@ describe('@localsink/winston transport', () => {
     expect(received).toEqual([log, log, log]);
   });
 
+  it.each([
+    ['timestamp', { timestamp: Object.create(null) }],
+    [
+      'error',
+      {
+        err: {
+          get code() {
+            throw new Error('nope');
+          },
+        },
+      },
+    ],
+  ])('does not throw when the %s cannot be read', (_, meta) => {
+    const transport = new LocalsinkTransport({
+      serviceName: 'test-service',
+      url: 'http://localhost',
+    });
+    // winston's default JSON format reads every value itself
+    const format = winston.format((info) => info)();
+    const logger = winston.createLogger({ format, transports: [transport] });
+    expect(() => logger.error('failed', meta)).not.toThrow();
+  });
+
   it('does not throw when pointed at a port with nothing listening', async () => {
     server.use(
       http.post('http://localhost/api/logs', () => HttpResponse.error()),

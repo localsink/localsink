@@ -13,7 +13,7 @@ export function mapWinstonLog(obj: unknown): LogInput | null {
           err: {
             type: obj.constructor.name,
             message: obj.message,
-            stack: stackWithCauses(obj.stack, obj.cause),
+            stack: stackWithCauses(obj),
           },
           cause: undefined, // already in the stack
         }
@@ -42,7 +42,8 @@ export function mapWinstonLog(obj: unknown): LogInput | null {
   if (cause !== undefined) attributes['cause'] = cause;
   // winston puts the stack and cause of logger.error('failed', error) here
   if (logError === null && stack !== undefined) {
-    logError = { message, stack: stackWithCauses(toText(stack), cause) };
+    const text = { message: toText(message), stack: toText(stack) };
+    logError = { message, stack: stackWithCauses({ ...text, cause }) };
     delete attributes['cause'];
   }
 
@@ -77,11 +78,16 @@ function toText(value: unknown): string | undefined {
 }
 
 // The UI shows the stack, so causes are added to it, the same way pino does
-function stackWithCauses(
-  stack: string | undefined,
-  cause: unknown,
-): string | undefined {
-  const stacks = [stack];
+function stackWithCauses({
+  message,
+  stack,
+  cause,
+}: {
+  message?: string | undefined;
+  stack?: string | undefined;
+  cause?: unknown;
+}): string | undefined {
+  const stacks = [stack ?? message];
   const seen = new Set<unknown>();
   let next = cause;
   while (next instanceof Error && !seen.has(next)) {
@@ -105,7 +111,7 @@ function toError(value: unknown): LogInput['error'] {
     ...(value instanceof Error && {
       type: value.constructor.name,
       message: value.message,
-      stack: stackWithCauses(value.stack, value.cause),
+      stack: stackWithCauses(value),
     }),
     ...Object.fromEntries(Object.entries(value)),
   };
