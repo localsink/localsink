@@ -79,6 +79,46 @@ describe('mapConsoleArgs', () => {
     });
   });
 
+  describe('attributes', () => {
+    it('collects the fields of plain object arguments', () => {
+      const result = mapConsoleArgs('log', ['hi', { id: 1 }, { ok: true }]);
+      expect(result.attributes).toEqual({ id: 1, ok: true });
+      expect(result.message).toBe('hi { id: 1 } { ok: true }');
+    });
+
+    it('ignores arrays, class instances and errors', () => {
+      const result = mapConsoleArgs('log', [[1], new Date(), new Error('x')]);
+      expect(result.attributes).toBeUndefined();
+    });
+  });
+
+  it('sends the causes of an error', () => {
+    const cause = new TypeError('middle', { cause: 'root' });
+    const { error } = mapConsoleArgs('error', [new Error('outer', { cause })]);
+    expect(error?.stack).toMatch(
+      /^Error: outer[^]*\ncaused by: TypeError: middle[^]*\ncaused by: root$/,
+    );
+  });
+
+  it.each([
+    // What body-parser 2.4 sets when it can't parse a JSON body
+    ['entity.parse.failed', 'entity.parse.failed'],
+    // The server only accepts a string
+    [7, 'SyntaxError'],
+  ])("sends an error's own type of %j as %j", (type, expected) => {
+    const error = Object.assign(new SyntaxError('Unexpected token'), { type });
+    expect(mapConsoleArgs('error', [error]).error?.type).toBe(expected);
+  });
+
+  it('starts with the message when an error with a cause has no stack', () => {
+    const error = Object.assign(new Error('outer', { cause: 'root' }), {
+      stack: undefined,
+    });
+    expect(mapConsoleArgs('error', [error]).error?.stack).toBe(
+      'outer\ncaused by: root',
+    );
+  });
+
   describe('timestamp', () => {
     it('sets timestamp to a number close to Date.now()', () => {
       const before = Date.now();

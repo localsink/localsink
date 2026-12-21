@@ -1,0 +1,65 @@
+{
+  "name": "@localsink/nestjs",
+  "version": "1.0.0",
+  "description": "NestJS logger for localsink.",
+  "keywords": [
+    "localsink",
+    "log-transport",
+    "logger",
+    "logging",
+    "nestjs",
+    "observability"
+  ],
+  "homepage": "https://github.com/localsink/localsink/tree/main/packages/nestjs#readme",
+  "bugs": "https://github.com/localsink/localsink/issues",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "localsink, LLC <hello@localsink.io> (https://localsink.io)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/localsink/localsink.git",
+    "directory": "packages/nestjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "@localsink/source": "./src/index.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.mjs",
+      "./package.json": "./package.json"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -b .",
+    "lint": "oxlint .",
+    "test": "vitest run",
+    "integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@localsink/sdk": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@localsink/test-harness": "workspace:*",
+    "@nestjs/common": "catalog:",
+    "@nestjs/core": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "catalog:peer"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

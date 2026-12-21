@@ -206,12 +206,81 @@ describe('mapWinstonLog', () => {
       expect(mapWinstonLog({ message: 'hello' })).toBeNull();
     });
 
-    it('returns null when message is missing', () => {
-      expect(mapWinstonLog({ level: 'info' })).toBeNull();
-    });
-
     it('returns null when level is not a string', () => {
       expect(mapWinstonLog({ level: 30, message: 'hello' })).toBeNull();
+    });
+  });
+
+  describe('unexpected types', () => {
+    it.each([
+      [undefined, ''],
+      [42, '42'],
+      [{ a: 1 }, '{"a":1}'],
+    ])('converts a message of %j to text', (message, expected) => {
+      expect(mapWinstonLog({ level: 'info', message })?.message).toBe(expected);
+    });
+
+    it('accepts a Date timestamp', () => {
+      const timestamp = new Date(1700000000000);
+      expect(mapWinstonLog({ level: 'info', timestamp })?.timestamp).toBe(
+        1700000000000,
+      );
+    });
+
+    it('turns a string error into its message', () => {
+      expect(
+        mapWinstonLog({ level: 'error', error: 'db down' })?.error,
+      ).toEqual({ message: 'db down' });
+    });
+
+    it('converts numeric ids and accepts null fields', () => {
+      expect(
+        mapWinstonLog({ level: 'info', traceId: 1, spanId: null, err: null }),
+      ).toMatchObject({ trace_id: '1', span_id: null, error: null });
+    });
+
+    it('converts a message that cannot be serialized', () => {
+      const circular: Record<string, unknown> = {};
+      circular['self'] = circular;
+      expect(mapWinstonLog({ level: 'info', message: circular })?.message).toBe(
+        '[object Object]',
+      );
+    });
+
+    it('keeps a cause that belongs to no error as an attribute', () => {
+      expect(
+        mapWinstonLog({ level: 'info', message: 'stopped', cause: 'deploy' }),
+      ).toMatchObject({ error: null, attributes: { cause: 'deploy' } });
+    });
+
+    it('starts with the message when an error with a cause has no stack', () => {
+      const err = Object.assign(new Error('outer', { cause: 'root' }), {
+        stack: undefined,
+      });
+      expect(mapWinstonLog({ level: 'error', err })?.error?.stack).toBe(
+        'outer\ncaused by: root',
+      );
+    });
+
+    it('stops at a circular cause', () => {
+      const err = new Error('boom');
+      err.cause = err;
+      const stack = mapWinstonLog({ level: 'error', err })?.error?.stack;
+      expect(stack?.split('caused by: ')).toHaveLength(2);
+    });
+
+    it.each([
+      [{ code: 'E_DB' }, { type: 'TypeError', code: 'E_DB' }],
+      // What body-parser 2.4 sets when it can't parse a JSON body
+      [{ type: 'entity.parse.failed' }, { type: 'entity.parse.failed' }],
+      [{ type: 7 }, { type: '7' }],
+    ])('reads an Error with its own fields %j', (own, expected) => {
+      const err = Object.assign(new TypeError('boom'), own);
+      expect(mapWinstonLog({ level: 'error', err })?.error).toEqual({
+        message: 'boom',
+        stack: err.stack,
+        ...expected,
+      });
     });
   });
 });
