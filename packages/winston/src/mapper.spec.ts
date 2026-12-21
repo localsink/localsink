@@ -253,6 +253,15 @@ describe('mapWinstonLog', () => {
       ).toMatchObject({ error: null, attributes: { cause: 'deploy' } });
     });
 
+    it('starts with the message when an error with a cause has no stack', () => {
+      const err = Object.assign(new Error('outer', { cause: 'root' }), {
+        stack: undefined,
+      });
+      expect(mapWinstonLog({ level: 'error', err })?.error?.stack).toBe(
+        'outer\ncaused by: root',
+      );
+    });
+
     it('stops at a circular cause', () => {
       const err = new Error('boom');
       err.cause = err;
