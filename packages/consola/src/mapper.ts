@@ -1,9 +1,8 @@
 import type { LogObject } from 'consola';
 
-import { formatMessage } from '@localsink/sdk';
 import type { LogInput } from '@localsink/sdk';
 
-import { FieldsSchema } from './types.ts';
+import { format } from './format.ts';
 
 // consola's own color helpers put these in messages when run in a terminal
 const ANSI_COLORS = new RegExp(`${String.fromCodePoint(27)}\\[[\\d;]*m`, 'g');
@@ -12,23 +11,31 @@ export function mapConsolaLog(log: LogObject): LogInput {
   // `extra` has the other fields of consola.info({ message, ...fields })
   const { date, args, type, level: _level, tag, ...extra } = log;
 
-  const message = formatMessage(
+  const message = format(
     ...args.map((arg: unknown) => (isError(arg) ? arg.message : arg)),
   );
 
-  const { traceId, trace_id, spanId, span_id, ...attributes } =
-    FieldsSchema.parse(Object.assign({}, extra, ...args.filter(isPlainObject)));
+  const fields: Record<string, unknown> = Object.fromEntries(
+    [extra, ...args.filter(isPlainObject)].flatMap((o) => Object.entries(o)),
+  );
+  const { traceId, trace_id, spanId, span_id, ...attributes } = fields;
 
   return {
-    timestamp: date,
+    timestamp: date.getTime(),
     level: type,
     message: message.replace(ANSI_COLORS, ''),
-    trace_id: traceId ?? trace_id ?? null,
-    span_id: spanId ?? span_id ?? null,
+    trace_id: toId(traceId ?? trace_id),
+    span_id: toId(spanId ?? span_id),
     logger: tag || null,
     error: args.find(isError) ?? null,
     attributes: Object.keys(attributes).length > 0 ? attributes : null,
   };
+}
+
+function toId(value: unknown): string | null {
+  return typeof value === 'string' || typeof value === 'number'
+    ? String(value)
+    : null;
 }
 
 function isError(value: unknown): value is Error {

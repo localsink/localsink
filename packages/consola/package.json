@@ -47,8 +47,7 @@
     "integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
-    "@localsink/sdk": "workspace:*",
-    "zod": "catalog:"
+    "@localsink/sdk": "workspace:*"
   },
   "devDependencies": {
     "@localsink/test-harness": "workspace:*",

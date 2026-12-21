@@ -1,8 +1,8 @@
 import { DEFAULT_URL, TransportOptionsSchema, sendLog } from '@localsink/http';
 import type { TransportOptions } from '@localsink/http';
 
-import { normalizeLog } from './normalize.ts';
-import type { LogInput } from './normalize.ts';
+import { serializeLog } from './serialize.ts';
+import type { LogInput } from './serialize.ts';
 
 export interface LocalsinkClient {
   log(input: LogInput): Promise<void>;
@@ -15,7 +15,7 @@ export function createClient(opts: TransportOptions): LocalsinkClient {
   return {
     log(input: LogInput): Promise<void> {
       try {
-        const fields = normalizeLog(input);
+        const fields = serializeLog(input);
         return sendLog(endpoint, { ...fields, service_name: serviceName });
       } catch {
         // An unreadable value, such as a throwing getter, must not affect the application

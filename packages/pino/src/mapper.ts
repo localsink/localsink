@@ -33,14 +33,40 @@ export function mapPinoLog(obj: unknown): LogInput | null {
   } = result.data;
 
   return {
-    timestamp: time,
+    timestamp: toTimestamp(time),
     level:
       typeof level === 'string' ? level : (LEVEL_MAP[level] ?? String(level)),
-    message: msg ?? '',
-    trace_id: traceId ?? trace_id ?? null,
-    span_id: spanId ?? span_id ?? null,
-    logger: logger ?? null,
-    error: err ?? error ?? null,
+    message: toText(msg) ?? '',
+    trace_id: toText(traceId ?? trace_id) ?? null,
+    span_id: toText(spanId ?? span_id) ?? null,
+    logger: toText(logger) ?? null,
+    error: toError(err ?? error),
     attributes: Object.keys(rest).length > 0 ? rest : null,
   };
+}
+
+function toTimestamp(value: unknown): number {
+  const ms =
+    typeof value === 'string' ? Date.parse(value) : Number(value ?? Number.NaN);
+  return ms >= 0 ? Math.trunc(ms) : Date.now();
+}
+
+function toText(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+function toError(value: unknown): LogInput['error'] {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    return { message: toText(value) };
+  }
+
+  const fields: Record<string, unknown> = { ...value };
+  if (Object.keys(fields).length === 0) return null;
+  // The server only accepts strings in these three
+  for (const key of ['message', 'stack', 'type']) {
+    if (key in fields) fields[key] = toText(fields[key]);
+  }
+  return fields;
 }
