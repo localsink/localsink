@@ -73,7 +73,7 @@ catalogs:
     drizzle-orm: ^0.45.4
     env-paths: ^4.0.0
     hono: ^5.0.3
-    pino-abstract-transport: ^2.0.0 || ^3.0.0
+    pino-abstract-transport: ^3.0.0
     winston-transport: ^4.7.0
     zod: ^4.5.0
   peer:
