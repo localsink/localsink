@@ -39,7 +39,7 @@ catalog:
   husky: 9.1.7
   lint-staged: 17.7.1
   lucide-react: 1.94.0
-  msw: 3.0.12
+  msw: 3.0.13
   oxc-transform-react: 0.156.0
   oxfmt: 0.83.0
   oxlint: 1.98.0
