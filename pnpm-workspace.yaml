@@ -16,8 +16,8 @@ catalog:
   '@fontsource-variable/geist': 5.3.1
   '@fontsource-variable/geist-mono': 5.3.1
   '@modelcontextprotocol/client': 2.6.0
-  '@nestjs/common': 12.7.3
-  '@nestjs/core': 12.7.3
+  '@nestjs/common': 12.7.4
+  '@nestjs/core': 12.7.4
   '@playwright/test': 1.66.1
   '@tailwindcss/vite': 4.3.5
   '@tanstack/react-pacer': 0.24.1
@@ -57,7 +57,7 @@ catalog:
   tsdown: 0.23.11
   tw-animate-css: 1.5.0
   typescript: 7.1.2
-  vite: 8.4.4
+  vite: 8.4.5
   vitest: 5.1.2
   vitest-browser-react: 2.3.0
   winston: 3.19.0
