@@ -50,6 +50,8 @@ Logs still print to the terminal as before. Add the reporter before calling `wit
 | `serviceName` | `string` | —                       | **Required.** Identifies the source. |
 | `url`         | `string` | `http://localhost:3000` | Base URL of the localsink server.    |
 
+The options type is exported as `TransportOptions` for TypeScript callers.
+
 ## Notes
 
 - Only logs that consola itself would print are sent. By default that leaves out `debug` and `trace`; set `consola.level = 5` to include them. Under a test runner, consola only prints warnings and errors.
