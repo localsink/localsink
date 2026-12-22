@@ -15,7 +15,7 @@ npm install pino @localsink/pino
 
 Requires Node.js 24 or later.
 
-`pino` is a peer dependency.
+`pino` is a peer dependency (`^10.0.0`).
 
 ## Usage
 

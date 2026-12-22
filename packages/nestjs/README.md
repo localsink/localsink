@@ -13,9 +13,9 @@ Extends Nest's built-in `ConsoleLogger`, so logs still print to your terminal as
 npm install @localsink/nestjs
 ```
 
-Requires Node.js 24 or later and NestJS 12.2 or later.
+Requires Node.js 24 or later.
 
-`@nestjs/common` is a peer dependency.
+`@nestjs/common` is a peer dependency (`^12.2.0`).
 
 ## Usage
 

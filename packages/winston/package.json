@@ -47,15 +47,15 @@
   },
   "dependencies": {
     "@localsink/sdk": "workspace:*",
-    "winston-transport": "catalog:",
-    "zod": "catalog:"
+    "winston-transport": "catalog:runtime",
+    "zod": "catalog:runtime"
   },
   "devDependencies": {
     "@localsink/test-harness": "workspace:*",
     "winston": "catalog:"
   },
   "peerDependencies": {
-    "winston": "catalog:"
+    "winston": "catalog:peer"
   },
   "engines": {
     "node": ">=24"

@@ -21,8 +21,11 @@ updates:
     directory: /
     patterns: ['*']
     multi-ecosystem-group: dependencies
+    versioning-strategy: widen
     cooldown:
       default-days: 1
     ignore:
       - dependency-name: '@types/node'
         versions: ['>=27.0.0']
+      - dependency-name: oxc-transform-react
+        versions: ['>=0.157.0']

@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@localsink/sdk": "workspace:*",
-    "zod": "catalog:"
+    "zod": "catalog:runtime"
   },
   "devDependencies": {
     "@localsink/test-harness": "workspace:*",

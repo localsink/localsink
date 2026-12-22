@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@localsink/contract": "workspace:*",
-    "zod": "catalog:"
+    "zod": "catalog:runtime"
   },
   "engines": {
     "node": ">=24"

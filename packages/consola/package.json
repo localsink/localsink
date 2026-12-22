@@ -54,7 +54,7 @@
     "consola": "catalog:"
   },
   "peerDependencies": {
-    "consola": "catalog:"
+    "consola": "catalog:peer"
   },
   "engines": {
     "node": ">=24"
