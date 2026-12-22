@@ -47,15 +47,15 @@
   },
   "dependencies": {
     "@localsink/sdk": "workspace:*",
-    "pino-abstract-transport": "catalog:",
-    "zod": "catalog:"
+    "pino-abstract-transport": "catalog:runtime",
+    "zod": "catalog:runtime"
   },
   "devDependencies": {
     "@localsink/test-harness": "workspace:*",
     "pino": "catalog:"
   },
   "peerDependencies": {
-    "pino": "catalog:"
+    "pino": "catalog:peer"
   },
   "engines": {
     "node": ">=24"

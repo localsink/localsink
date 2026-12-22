@@ -15,18 +15,14 @@ catalog:
   '@base-ui/react': 1.10.0
   '@fontsource-variable/geist': 5.3.1
   '@fontsource-variable/geist-mono': 5.3.1
-  '@hono/node-server': ^2.1.13
-  '@hono/zod-validator': ^0.9.1
-  '@libsql/client': ^0.18.0
-  '@modelcontextprotocol/client': ^2.6.0
-  '@modelcontextprotocol/server': ^2.6.0
-  '@nestjs/common': ^12.7.3
-  '@nestjs/core': ^12.7.3
+  '@modelcontextprotocol/client': 2.6.0
+  '@nestjs/common': 12.7.3
+  '@nestjs/core': 12.7.3
   '@playwright/test': 1.66.1
   '@tailwindcss/vite': 4.3.5
-  '@tanstack/react-pacer': ^0.24.1
-  '@tanstack/react-query': ^5.108.9
-  '@tanstack/react-router': ^1.171.0
+  '@tanstack/react-pacer': 0.24.1
+  '@tanstack/react-query': 5.108.9
+  '@tanstack/react-router': 1.171.0
   '@tsconfig/node-ts': 23.6.5
   '@tsconfig/node26': 26.0.2
   '@tsconfig/strictest': 2.0.9
@@ -38,27 +34,23 @@ catalog:
   '@vitest/browser-playwright': 5.1.2
   class-variance-authority: 0.7.1
   clsx: 2.1.1
-  consola: ^3.4.2
+  consola: 3.4.2
   drizzle-kit: 0.31.11
-  drizzle-orm: ^0.45.4
-  env-paths: ^4.0.0
-  hono: ^5.0.3
   husky: 9.1.7
   lint-staged: 17.7.1
   lucide-react: 1.94.0
   msw: 3.0.12
-  oxc-transform-react: 0.163.0
+  oxc-transform-react: 0.156.0
   oxfmt: 0.83.0
   oxlint: 1.98.0
   oxlint-tsgolint: 7.1.2000
-  pino: ^10.4.0
-  pino-abstract-transport: ^3.0.0
+  pino: 10.4.0
   playwright: 1.66.1
   publint: 0.3.25
-  react: ^19.3.1
-  react-dom: ^19.3.1
-  reflect-metadata: ^0.2.2
-  rxjs: ^7.8.2
+  react: 19.3.1
+  react-dom: 19.3.1
+  reflect-metadata: 0.2.2
+  rxjs: 7.8.2
   shadcn: 4.24.1
   tailwind-merge: 3.7.3
   tailwindcss: 4.3.5
@@ -68,16 +60,28 @@ catalog:
   vite: 8.4.4
   vitest: 5.1.2
   vitest-browser-react: 2.3.0
-  winston: ^3.19.0
-  winston-transport: ^4.9.0
-  zod: ^4.6.7
+  winston: 3.19.0
 
 catalogMode: strict
 
 catalogs:
+  runtime:
+    '@hono/node-server': ^2.1.13
+    '@hono/zod-validator': ^0.9.1
+    '@libsql/client': ^0.18.0
+    '@modelcontextprotocol/server': ^2.6.0
+    drizzle-orm: ^0.45.4
+    env-paths: ^4.0.0
+    hono: ^5.0.3
+    pino-abstract-transport: ^2.0.0 || ^3.0.0
+    winston-transport: ^4.7.0
+    zod: ^4.5.0
   peer:
     '@nestjs/common': ^12.2.0
+    consola: ^3.1.0
+    pino: ^10.0.0
     vitest: ^5.0.0
+    winston: ^3.16.0
 
 minimumReleaseAge: 1440
 

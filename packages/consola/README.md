@@ -13,7 +13,7 @@ npm install consola @localsink/consola
 
 Requires Node.js 24 or later.
 
-`consola` is a peer dependency.
+`consola` is a peer dependency (`^3.1.0`).
 
 ## Usage
 

@@ -52,7 +52,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "zod": "catalog:"
+    "zod": "catalog:runtime"
   },
   "engines": {
     "node": ">=24"

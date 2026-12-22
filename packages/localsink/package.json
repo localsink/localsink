@@ -65,15 +65,15 @@
     "drizzle-kit:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
-    "@hono/node-server": "catalog:",
-    "@hono/zod-validator": "catalog:",
-    "@libsql/client": "catalog:",
+    "@hono/node-server": "catalog:runtime",
+    "@hono/zod-validator": "catalog:runtime",
+    "@libsql/client": "catalog:runtime",
     "@localsink/contract": "workspace:*",
-    "@modelcontextprotocol/server": "catalog:",
-    "drizzle-orm": "catalog:",
-    "env-paths": "catalog:",
-    "hono": "catalog:",
-    "zod": "catalog:"
+    "@modelcontextprotocol/server": "catalog:runtime",
+    "drizzle-orm": "catalog:runtime",
+    "env-paths": "catalog:runtime",
+    "hono": "catalog:runtime",
+    "zod": "catalog:runtime"
   },
   "devDependencies": {
     "@localsink/sdk": "workspace:*",

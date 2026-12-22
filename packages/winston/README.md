@@ -13,7 +13,7 @@ npm install winston @localsink/winston
 
 Requires Node.js 24 or later.
 
-`winston` is a peer dependency.
+`winston` is a peer dependency (`^3.16.0`).
 
 ## Usage
 
