@@ -60,7 +60,6 @@ function canonical(severity: Severity): LevelStyle {
   };
 }
 
-// Bound the cache even when every event uses a different custom level.
 const canonicalStyles: Record<Severity, LevelStyle> = {
   trace: canonical('trace'),
   debug: canonical('debug'),

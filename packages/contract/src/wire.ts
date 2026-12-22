@@ -1,6 +1,6 @@
 // Keyset cursor codec. The encoding is a wire-format detail owned by the
 // contract: everything that mints or parses a cursor (server pagination, the
-// web tail's window slide, the MSW pseudo-backend) goes through these two
+// web tail's window slide, the MSW pseudo-backend) goes through these
 // functions instead of assuming "<timestamp>:<id>".
 export function encodeCursor(row: { timestamp: number; id: number }): string {
   return `${String(row.timestamp)}:${String(row.id)}`;

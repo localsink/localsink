@@ -168,8 +168,10 @@ export function LogList({
     else if (detached && gap <= NEAR_BOTTOM_PX) onLoad('newer');
   }
 
-  // Only accepted requests arm anchors. The reducer serializes window
-  // changes and diverts arrivals to pending while reading history.
+  // Keeps the reading position when a history load adds or removes rows. Row
+  // positions are measured when the load starts, and afterwards the viewport
+  // scrolls by however far those rows moved. New logs can't shift them in the
+  // meantime, because they wait in pending while the reader is scrolled up.
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport || previousFilters) {
