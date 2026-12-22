@@ -55,20 +55,3 @@ If per-test startup ever shows up in profiles, `backend` can be changed to `{ sc
 ## Fault injection
 
 `app.goOffline()` / `app.failNextPolls(n)` register a `page.route` over the tail poll (`/api/logs` exactly, so the separate `/api/logs/meta` poll is untouched) and abort matching requests. A fault injector that wants a request to go through calls `route.continue()` — the network is this test's own backend.
-
-## Viewer benchmark
-
-Run `pnpm build:all`, then `pnpm --filter @localsink/e2e benchmark`. Append
-`--bursts` or `--rates` to isolate a workload. This opt-in run needs Chromium.
-It checks the displayed IDs against the filtered database and reports timings
-without a machine-dependent pass threshold.
-
-The burst run pauses the viewer during inserts, resumes it, then tests both
-ways to reveal 1,000 queued rows. The rate run writes for four seconds per
-rate and finishes with two readers for one minute. Rates count matching logs.
-An extra service inserts sparse IDs. Times include browser scheduling.
-`updatesMs` lists DOM updates relative to the start of each sample. `lagMs`
-includes Playwright observing the last ID after resume, writer stop or reveal.
-`inputMs` measures a Shift keystroke round trip sent 25 ms into a reveal.
-The long task observer reports zero below its 50 ms threshold. Heap samples
-are instantaneous and include memory eligible for garbage collection.

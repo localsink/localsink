@@ -144,8 +144,8 @@
   --ls-ok: oklch(0.55 0.15 152);
   --ls-accent: oklch(0.74 0.14 152);
 
-  /* service identity palette — assigned to services in first-seen order
-     (useLogStyles), so any real service name gets a stable color.
+  /* service identity palette — picked by a hash of the service name
+     (paletteColor), so a service always gets the same color.
      Theme-shared (same in light/dark). */
   --ls-svc-1: oklch(0.7 0.13 250);
   --ls-svc-2: oklch(0.7 0.13 305);

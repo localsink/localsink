@@ -106,9 +106,9 @@ function append(state: TailState, data: LogRow[]): TailState {
   };
 }
 
-// A pinned window can still have pending rows between commits. Replacing
-// the work token also cancels any unread page. A new poll will fetch its
-// suffix from the last ID actually accepted into the window.
+// Moves the next batch of pending rows into the window. Replacing the poll
+// drops any page still being read, but nothing is lost: the next poll starts
+// after the last row that was kept.
 function reveal(state: TailState): TailState {
   const pending = state.pending.slice(LIVE_LIMIT);
   return append(
@@ -200,8 +200,8 @@ export function tailReducer(state: TailState, action: Action): TailState {
     case 'reset': {
       const fresh = initialTail(action.filters, state.paused);
       if (!state.rows.length) return fresh;
-      // Only the original filters describe the displayed rows across
-      // multiple outstanding edits. Every request and cursor is new.
+      // The old rows stay on screen until the new ones load. If the filters
+      // change again before then, those rows still belong to the first filters.
       return {
         ...fresh,
         rows: state.rows,

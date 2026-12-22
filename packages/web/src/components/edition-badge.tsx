@@ -1,7 +1,6 @@
 import { cn } from '@/lib/utils.ts';
 
-// EditionGlyph SVGs reused verbatim from the design handoff (option-refined.jsx,
-// sanctioned reuse); only the knockout stroke token is retargeted to --ls-bg-2.
+// The check mark uses the background color, so it looks cut out of the shield.
 function EditionGlyph({ licensed }: { licensed: boolean }) {
   if (licensed) {
     return (

@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "benchmark": "node --conditions=@localsink/source src/benchmark.ts",
     "e2e": "NODE_OPTIONS=--conditions=@localsink/source playwright test",
     "e2e:ui": "NODE_OPTIONS=--conditions=@localsink/source playwright test --ui",
     "typecheck": "tsc -b .",

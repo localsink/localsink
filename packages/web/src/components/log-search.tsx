@@ -22,9 +22,9 @@ export function LogSearch({
     setDraft(destination);
   });
   useEffect(() => {
-    // The router may normalize the URL with REPLACE on mount. After mount
-    // only this search box changes q via REPLACE. Its acknowledgments can
-    // arrive after the next keystroke. Revisit if another writer uses it.
+    // REPLACE events are ignored because they come from this search box, and
+    // can arrive after the next keystroke, which they would undo. Code that
+    // replaces q from anywhere else would need handling here.
     const unsubscribe = router.history.subscribe(({ action, location }) => {
       if (action.type !== 'REPLACE')
         syncNavigation(location.search, action.type === 'PUSH');
