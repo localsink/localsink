@@ -199,11 +199,11 @@ catalogs:
       specifier: 2.6.0
       version: 2.6.0
     '@nestjs/common':
-      specifier: 12.7.4
-      version: 12.7.4
+      specifier: 12.7.6
+      version: 12.7.6
     '@nestjs/core':
-      specifier: 12.7.4
-      version: 12.7.4
+      specifier: 12.7.6
+      version: 12.7.6
     '@playwright/test':
       specifier: 1.66.1
       version: 1.66.1
@@ -262,8 +262,8 @@ catalogs:
       specifier: 17.7.1
       version: 17.7.1
     lucide-react:
-      specifier: 1.95.0
-      version: 1.95.0
+      specifier: 1.96.0
+      version: 1.96.0
     msw:
       specifier: 3.0.13
       version: 3.0.13
@@ -554,10 +554,10 @@ importers:
         version: link:../test-harness
       '@nestjs/common':
         specifier: 'catalog:'
-        version: 12.7.4(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        version: 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core':
         specifier: 'catalog:'
-        version: 12.7.4(@nestjs/common@12.7.4(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)
       reflect-metadata:
         specifier: 'catalog:'
         version: 0.2.2
@@ -633,7 +633,7 @@ importers:
         version: 2.1.1
       lucide-react:
         specifier: 'catalog:'
-        version: 1.95.0(@types/react@19.3.4)(react@19.3.1)
+        version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -1214,8 +1214,8 @@ packages:
   '@neon-rs/load@0.0.4':
     resolution: {integrity: sha512-kTPhdZyTQxB+2wpiRcFWrDcejc4JI6tkPuS7UZCG4l6Zvc5kU/gGQ/ozvHTh1XR5tS+UlfAfGuPajjzQjCiHCw==}
 
-  '@nestjs/common@12.7.4':
-    resolution: {integrity: sha512-OFNqo1vixwomOt4TfQU2RPmBWsnduAQvokbe8iRc+FVQkY+GTdaM35aN10VqhkvdlM8TodLJdCCyCZ0Apa21/A==}
+  '@nestjs/common@12.7.6':
+    resolution: {integrity: sha512-axI2hJGeunoKLQl4NA2edD95sVsWueJF24IrWbXSzJ0qT96sAW/x3qutxds6DXDiQad/AKdRUg+QM+QAmgqIVw==}
     peerDependencies:
       class-transformer: '>=0.4.1'
       class-validator: '>=0.13.2'
@@ -1227,8 +1227,8 @@ packages:
       class-validator:
         optional: true
 
-  '@nestjs/core@12.7.4':
-    resolution: {integrity: sha512-iHG4IdVzFXtiXJAYtDPaPWGhj0nlNUXnTLCgbzdkHEqW5TLu1GWcI9GPVo/pf7T+U90aay7MjTUo9ou4PzR+4g==}
+  '@nestjs/core@12.7.6':
+    resolution: {integrity: sha512-m3Qi5Gmfp9fean2IuhSUHeemxPpYpmcrmRIXF3LYRpCMynFaWytJVhuIAJHrp68FswR2eQLPx0za619s391zgg==}
     engines: {node: '>= 20'}
     peerDependencies:
       '@nestjs/common': ^12.0.0
@@ -2971,8 +2971,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.95.0:
-    resolution: {integrity: sha512-fPg1dm4dSJH0dxfjPSm08KfAXWxOm4p/uUJABiN4usg3fYueVD7pMkp7ndtHigv84aKGSTQFnpdN41f8cP0Bfg==}
+  lucide-react@1.96.0:
+    resolution: {integrity: sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -4360,7 +4360,7 @@ snapshots:
 
   '@neon-rs/load@0.0.4': {}
 
-  '@nestjs/common@12.7.4(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       file-type: 22.3.0
@@ -4373,9 +4373,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@nestjs/core@12.7.4(@nestjs/common@12.7.4(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@nestjs/core@12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
-      '@nestjs/common': 12.7.4(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@standard-schema/spec': 1.1.0
       fast-safe-stringify: 2.1.1
       iterare: 1.2.1
@@ -5584,7 +5584,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-react@1.95.0(@types/react@19.3.4)(react@19.3.1):
+  lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:

@@ -16,8 +16,8 @@ catalog:
   '@fontsource-variable/geist': 5.3.1
   '@fontsource-variable/geist-mono': 5.3.1
   '@modelcontextprotocol/client': 2.6.0
-  '@nestjs/common': 12.7.4
-  '@nestjs/core': 12.7.4
+  '@nestjs/common': 12.7.6
+  '@nestjs/core': 12.7.6
   '@playwright/test': 1.66.1
   '@tailwindcss/vite': 4.3.5
   '@tanstack/react-pacer': 0.24.1
@@ -38,7 +38,7 @@ catalog:
   drizzle-kit: 0.31.11
   husky: 9.1.7
   lint-staged: 17.7.1
-  lucide-react: 1.95.0
+  lucide-react: 1.96.0
   msw: 3.0.13
   oxc-transform-react: 0.156.0
   oxfmt: 0.84.0
