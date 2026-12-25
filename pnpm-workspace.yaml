@@ -22,7 +22,7 @@ catalog:
   '@tailwindcss/vite': 4.3.5
   '@tanstack/react-pacer': 0.24.1
   '@tanstack/react-query': 5.108.9
-  '@tanstack/react-router': 1.171.0
+  '@tanstack/react-router': 1.172.1
   '@tsconfig/node-ts': 23.6.5
   '@tsconfig/node26': 26.0.2
   '@tsconfig/strictest': 2.0.9
@@ -54,10 +54,10 @@ catalog:
   shadcn: 4.24.1
   tailwind-merge: 3.7.3
   tailwindcss: 4.3.5
-  tsdown: 0.23.11
+  tsdown: 0.23.12
   tw-animate-css: 1.5.0
   typescript: 7.1.2
-  vite: 8.4.5
+  vite: 8.4.6
   vitest: 5.1.2
   vitest-browser-react: 2.3.0
   winston: 3.19.0
