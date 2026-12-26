@@ -80,9 +80,9 @@ proxy settings at startup, before localsink loads `.env`.
 ### Browsers
 
 Your logs shouldn't be readable or writable by whatever website you happen to
-have open. Only `POST /api/logs` is shared with other origins (via CORS), and
-only with pages on `localhost`, `127.0.0.1` or `[::1]`, on any port, so your
-browser apps can send logs. A page anywhere else gets `403`, because an agent
+have open. Only `POST /api/logs` and `POST /v1/traces` are shared with other
+origins (via CORS), and only with pages on `localhost`, `127.0.0.1` or `[::1]`, on any port, so your
+browser apps can send logs and spans. A page anywhere else gets `403`, because an agent
 may later read what it sends. That includes a page on a custom host name or
 network address, even localsink's own. `/mcp` applies the same rule, without
 CORS.
@@ -192,7 +192,18 @@ All endpoints return JSON. Request bodies are validated against the [`@localsink
 
 ### `POST /api/logs`
 
-Ingest a single log. Body must match `ingestPayloadSchema`. Returns `201` with an empty body. `timestamp` is epoch milliseconds and must be `0` or later; a negative value returns `400`. The only endpoint open to other origins, so browser apps on localhost can send logs. See [Browsers](#browsers).
+Ingest a single log. Body must match `ingestPayloadSchema`. Returns `201` with an empty body. `timestamp` is epoch milliseconds and must be `0` or later; a negative value returns `400`. Open to other origins, so browser apps on localhost can send logs. See [Browsers](#browsers).
+
+### `POST /v1/traces`
+
+Receives spans from any OpenTelemetry exporter that uses OTLP over HTTP, as protobuf or JSON, gzipped or not. gRPC isn't supported. Exporters add the path themselves:
+
+```sh
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:3000
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+```
+
+Spans are stored, but the API, MCP tools and UI don't show them yet. Resending a span has no effect. Spans with an invalid ID or time are left out and counted in the response's `partialSuccess`. Open to the same origins as `POST /api/logs`.
 
 ### `GET /api/logs`
 

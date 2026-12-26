@@ -1,4 +1,10 @@
-import { index, int, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  int,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 export const logsTable = sqliteTable(
   'logs',
@@ -31,3 +37,46 @@ export const logsTable = sqliteTable(
     index('idx_logs_logger_id').on(t.logger, t.id),
   ],
 );
+
+// Times are in microseconds, because epoch nanoseconds don't fit in a number.
+export const spansTable = sqliteTable(
+  'spans',
+  {
+    id: int().primaryKey({ autoIncrement: true }),
+    trace_id: text().notNull(),
+    span_id: text().notNull(),
+    parent_span_id: text(),
+    service_name: text().notNull(),
+    name: text().notNull(),
+    kind: text().notNull(),
+    start_us: int().notNull(),
+    duration_ns: int().notNull(),
+    status: text({ enum: ['unset', 'ok', 'error'] }).notNull(),
+    status_message: text(),
+    scope: text(),
+    attributes: text({ mode: 'json' }).$type<Record<string, unknown>>(),
+    resource: text({ mode: 'json' }).$type<Record<string, unknown>>(),
+    events: text({ mode: 'json' }).$type<
+      { name: string; time_us: number; attributes: Record<string, unknown> }[]
+    >(),
+    links: text({ mode: 'json' }).$type<
+      {
+        trace_id: string;
+        span_id: string;
+        attributes: Record<string, unknown>;
+      }[]
+    >(),
+  },
+  (t) => [uniqueIndex('idx_spans_trace_id_span_id').on(t.trace_id, t.span_id)],
+);
+
+// One row per trace, derived from its spans each time some arrive.
+export const tracesTable = sqliteTable('traces', {
+  trace_id: text().primaryKey(),
+  start_us: int().notNull(),
+  end_us: int().notNull(),
+  span_count: int().notNull(),
+  error_count: int().notNull(),
+  // The spans.id of the root span. Null until it arrives, which is usually last.
+  root_id: int(),
+});

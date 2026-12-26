@@ -24,6 +24,14 @@ import type { Database } from './database.ts';
 import { InvalidQueryError, logsQuerySchema } from './database.ts';
 import type { LicenseManager } from './license/manager.ts';
 import { createMcpServer } from './mcp/server.ts';
+import {
+  otlpBodyLimit,
+  otlpError,
+  otlpSuccess,
+  readOtlp,
+} from './otlp/http.ts';
+import { traceRequest } from './otlp/protobuf.ts';
+import { mapTraces } from './otlp/traces.ts';
 
 const logIdParamSchema = z.object({
   id: z.coerce.number().int().positive(),
@@ -77,7 +85,7 @@ const localOriginsOnly: MiddlewareHandler = async (c, next) =>
   (await next());
 
 export function createApp(database: Database, options: CreateAppOptions = {}) {
-  const { findLogs, getMeta, findLogById, createLog } = database;
+  const { findLogs, getMeta, findLogById, createLog, createSpans } = database;
 
   const app = new Hono();
 
@@ -115,7 +123,7 @@ export function createApp(database: Database, options: CreateAppOptions = {}) {
 
   app.use(csrf());
 
-  // Only log ingest is shared cross-origin, for browser apps on localhost and
+  // Only ingest is shared cross-origin, for browser apps on localhost and
   // the origins the user trusts.
   const ingestCors = cors({ allowMethods: ['POST'] });
   const ingestOriginsOnly: MiddlewareHandler = async (c, next) =>
@@ -154,6 +162,22 @@ export function createApp(database: Database, options: CreateAppOptions = {}) {
       const log = c.req.valid('json');
       await createLog(log);
       return c.body(null, 201);
+    },
+  );
+
+  // OpenTelemetry exporters. The path is fixed by the OTLP spec.
+  app.options('/v1/traces', ingestOriginsOnly, ingestCors);
+
+  app.post(
+    '/v1/traces',
+    ingestOriginsOnly,
+    ingestCors,
+    otlpBodyLimit,
+    async (c) => {
+      const mapped = mapTraces(await readOtlp(c, traceRequest));
+      if (!mapped) return otlpError(c, 400, 'Not an OTLP trace request.');
+      await createSpans(mapped.spans);
+      return otlpSuccess(c, mapped.rejected);
     },
   );
 
