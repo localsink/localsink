@@ -65,6 +65,7 @@
     "drizzle-kit:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "catalog:runtime",
     "@hono/node-server": "catalog:runtime",
     "@hono/zod-validator": "catalog:runtime",
     "@libsql/client": "catalog:runtime",
@@ -78,7 +79,12 @@
   "devDependencies": {
     "@localsink/sdk": "workspace:*",
     "@localsink/web": "workspace:*",
-    "@modelcontextprotocol/client": "catalog:"
+    "@modelcontextprotocol/client": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/exporter-trace-otlp-http": "catalog:",
+    "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
+    "@opentelemetry/resources": "catalog:",
+    "@opentelemetry/sdk-trace": "catalog:"
   },
   "engines": {
     "node": ">=24"

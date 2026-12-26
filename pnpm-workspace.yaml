@@ -18,6 +18,11 @@ catalog:
   '@modelcontextprotocol/client': 2.6.0
   '@nestjs/common': 12.7.6
   '@nestjs/core': 12.7.6
+  '@opentelemetry/api': 1.10.0
+  '@opentelemetry/exporter-trace-otlp-http': 0.303.0
+  '@opentelemetry/exporter-trace-otlp-proto': 0.303.0
+  '@opentelemetry/resources': 3.2.0
+  '@opentelemetry/sdk-trace': 3.2.0
   '@playwright/test': 1.66.1
   '@tailwindcss/vite': 4.3.5
   '@tanstack/react-pacer': 0.24.1
@@ -66,6 +71,7 @@ catalogMode: strict
 
 catalogs:
   runtime:
+    '@bufbuild/protobuf': ^2.17.0
     '@hono/node-server': ^2.1.13
     '@hono/zod-validator': ^0.9.1
     '@libsql/client': ^0.18.0

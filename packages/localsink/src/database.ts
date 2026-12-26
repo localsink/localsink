@@ -25,7 +25,7 @@ import {
 import { encodeIdCursor } from '@localsink/contract/wire';
 
 import { DEFAULT_DB_FILE_NAME } from './config.ts';
-import { logsTable } from './db/schema.ts';
+import { logsTable, spansTable } from './db/schema.ts';
 import { applySchema } from './migrate.ts';
 
 type DrizzleClient = ReturnType<typeof drizzle>;
@@ -45,6 +45,8 @@ export class InvalidQueryError extends Error {
 function toFtsPhrase(q: string): string {
   return `"${q.replaceAll('"', '""')}"`;
 }
+
+const SPAN_CHUNK = 500;
 
 export function makeDatabase(db: DrizzleClient) {
   async function findLogs(filter: LogFilter): Promise<LogPage> {
@@ -204,6 +206,39 @@ export function makeDatabase(db: DrizzleClient) {
     await db.insert(logsTable).values(log);
   }
 
+  async function createSpans(spans: (typeof spansTable.$inferInsert)[]) {
+    // Chunked to stay under SQLite's limit on bound parameters.
+    for (let i = 0; i < spans.length; i += SPAN_CHUNK) {
+      const chunk = spans.slice(i, i + SPAN_CHUNK);
+      const traceIds = [...new Set(chunk.map((span) => span.trace_id))];
+      await db.batch([
+        // Exporters resend a batch when they miss the response to it.
+        db.insert(spansTable).values(chunk).onConflictDoNothing(),
+        // Recomputed, not incremented: spans arrive in any order, and some twice.
+        db.run(sql`
+          INSERT OR REPLACE INTO traces
+            (trace_id, start_us, end_us, span_count, error_count, root_id)
+          SELECT
+            trace_id,
+            MIN(start_us),
+            MAX(start_us + duration_ns / 1000),
+            COUNT(*),
+            SUM(status = 'error'),
+            (
+              SELECT root.id FROM spans root
+              WHERE root.trace_id = spans.trace_id
+                AND root.parent_span_id IS NULL
+              ORDER BY root.start_us, root.id
+              LIMIT 1
+            )
+          FROM spans
+          WHERE ${inArray(spansTable.trace_id, traceIds)}
+          GROUP BY trace_id
+        `),
+      ]);
+    }
+  }
+
   function close() {
     db.$client.close();
   }
@@ -213,6 +248,7 @@ export function makeDatabase(db: DrizzleClient) {
     getMeta,
     findLogById,
     createLog,
+    createSpans,
     close,
   };
 }
